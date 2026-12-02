@@ -81,6 +81,11 @@ Vite 7 + React 19 + Tailwind CSS v4 (plugin `@tailwindcss/vite`, nessun `tailwin
   - Il percorso del materiale **non è tracciato**: si parla di "Scheda NFC", non di "tracciamento".
   - Le fonti rinnovabili sono sempre "in parte" ("BioPP in parte da fonti rinnovabili"). Nel prototipo la feature "Bio-based" è diventata "Quota rinnovabile", e il numero "100% bio-based" di InEat Story è diventato "1 formato per la flotta".
 
+## Prototipo mobile – versione a schermo intero (02/12/2026)
+- `public/prototipo-app/ineat-app-mobile.html`: copia del prototipo **senza cornice iPhone** (niente telefono, Dynamic Island, finta status bar, tasti laterali, home indicator, sfondo scuro). Sul telefono occupa tutto lo schermo (`100dvh`, safe area con `env(safe-area-inset-*)`); sul desktop è una colonna centrata larga al massimo 448px.
+- È **generata** da `ineat-prototipo.html` con sostituzioni mirate su header, barra in basso, pannello "Rivedi", finestra InEat Story e `App`. Se si modifica il prototipo originale, rifare la copia e riapplicare solo queste differenze. L'originale con la cornice non va toccato.
+- Online: `https://giorgia-tassi.github.io/ineat-site/prototipo-app/ineat-app-mobile.html`.
+
 ## Prototipo mobile – specifica (riferimento per ogni modifica)
 File: `public/prototipo-app/ineat-prototipo.html`. Backup prima della revisione: `backup/ineat-prototipo.prima-della-revisione.html`.
 
