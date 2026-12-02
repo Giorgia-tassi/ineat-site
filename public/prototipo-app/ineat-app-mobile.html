@@ -1961,14 +1961,33 @@ function CultureScreen({ flight, onGoSearch }) {
   );
 }
 
+/* DEEP LINK NFC (link scritto sul tag della meal box)
+   ?nfc=1&airline=ITA&surname=Rossi&flight=AZ602  oppure  ?mode=nfc-box
+   Salta la ricerca: carica compagnia, cognome e volo e apre "My InEat Box".
+   Senza parametri l'app parte normalmente dalla ricerca. */
+const NFC_DEEP = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const on = /^(1|true|box|yes|si)$/i.test(q.get('nfc') || '') || /^nfc(-box)?$/i.test(q.get('mode') || '');
+    if (!on) return null;
+    const a = (q.get('airline') || '').toLowerCase();
+    let air = /emirates|^ek$/.test(a) ? 'emirates' : /ita|^az$/.test(a) ? 'ita' : null;
+    const code = normalizeCode(q.get('flight') || DEMO_FLIGHT[air || 'ita']);
+    air = code.startsWith('AZ') ? 'ita' : code.startsWith('EK') ? 'emirates' : (air || 'ita'); // la compagnia segue il codice volo
+    const r = lookupFlight(air, code);
+    if (!r.flight) return null; // codice sconosciuto: avvio normale
+    return { air, flight: r.flight, surname: (q.get('surname') || 'Rossi').slice(0, 40) };
+  } catch (e) { return null; }
+})();
+
 function App() {
   const [lang, setLang] = useState('it');
-  const [tab, setTab] = useState('book');
-  const [step, setStep] = useState('search');            // l'app parte SEMPRE dalla ricerca
-  const [airlineId, setAirlineId] = useState('emirates'); // Emirates di default
-  const [surname, setSurname] = useState('');
-  const [codeInput, setCodeInput] = useState('');
-  const [flight, setFlight] = useState(null);
+  const [tab, setTab] = useState(NFC_DEEP ? 'flight' : 'book');
+  const [step, setStep] = useState(NFC_DEEP ? 'dashboard' : 'search');            // l'app parte SEMPRE dalla ricerca
+  const [airlineId, setAirlineId] = useState(NFC_DEEP ? NFC_DEEP.air : 'emirates'); // Emirates di default
+  const [surname, setSurname] = useState(NFC_DEEP ? NFC_DEEP.surname : '');
+  const [codeInput, setCodeInput] = useState(NFC_DEEP ? NFC_DEEP.flight.code : '');
+  const [flight, setFlight] = useState(NFC_DEEP ? NFC_DEEP.flight : null);
   const [flags, setFlags] = useState([]);
   const [selections, setSelections] = useState({});
   const [skipped, setSkipped] = useState([]);   // selectedServices: indici dei servizi a cui si rinuncia
@@ -1977,7 +1996,7 @@ function App() {
   const [drinks, setDrinks] = useState([]);
   const [bookings, setBookings] = useState({});
   const [locked, setLocked] = useState(false);
-  const [flightView, setFlightView] = useState('nfc');
+  const [flightView, setFlightView] = useState(NFC_DEEP ? 'box' : 'nfc');
   const [nfc, setNfc] = useState(null);
   const [storyOpen, setStoryOpen] = useState(false); // vista nascosta InEat Story / My InEat Box
   const timers = useRef([]);
