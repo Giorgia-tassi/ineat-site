@@ -1,0 +1,2087 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>InEat Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,500&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.5"></script>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<style>
+  /* ============ PALETTE: blu freddo -> azzurro ============ */
+  :root {
+    --navy: #0a2f4f; --blue: #0f6fb8; --azure: #3ba3e6; --sky: #e3f1fc; --ice: #f2f8fe;
+    --muted: #5d7590; --line: rgba(10,47,79,.08); --ok: #2f9e6e; --ok-soft: #e1f4ec;
+  }
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(ellipse at 50% 15%, #1d3d5c 0%, #0c1a29 55%, #070f18 100%);
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+    overflow: hidden; display: flex; align-items: center; justify-content: center; -webkit-font-smoothing: antialiased;
+  }
+  button { cursor: pointer; } button:disabled { cursor: not-allowed; }
+  .font-display { font-family: 'Manrope', 'DM Sans', sans-serif; letter-spacing: -0.025em; }
+
+  /* ============ iPhone 17 Pro Max ============ */
+  .stage { position: relative; }
+  .phone {
+    position: absolute; top: 0; left: 0; width: 468px; height: 984px; transform-origin: top left;
+    border-radius: 78px; padding: 4px;
+    background: linear-gradient(145deg, #7c8592 0%, #2d333b 22%, #171b20 50%, #4a525d 80%, #1a1e23 100%);
+    box-shadow: 0 0 0 1px #000, 0 50px 120px -20px rgba(0,0,0,.9), 0 0 90px rgba(59,163,230,.08), inset 0 0 2px rgba(255,255,255,.5);
+  }
+  .bezel { width: 100%; height: 100%; border-radius: 74px; background: #020202; padding: 10px; }
+  .screen { position: relative; width: 440px; height: 956px; border-radius: 64px; overflow: hidden; isolation: isolate; color: var(--navy);
+    background: linear-gradient(170deg, #d5e9fa 0%, #e8f3fd 40%, #f3f8fd 70%, #dcecf9 100%); }
+  .side-btn { position: absolute; width: 4px; border-radius: 3px; background: linear-gradient(90deg, #262a30, #5d6570, #262a30); }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); height: 37px; width: 126px; background: #000; border-radius: 20px; z-index: 80;
+    transition: all .55s cubic-bezier(.3,1.35,.5,1); display: flex; align-items: center; overflow: hidden; padding: 0 14px; }
+  .island.expanded { width: 300px; height: 46px; border-radius: 26px; }
+  .island .cam { width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #2a3550, #07080c 60%); margin-left: auto; }
+
+  /* ============ Sfondo animato (mesh di blob azzurri) ============ */
+  .blob { position: absolute; border-radius: 50%; filter: blur(60px); will-change: transform; }
+  .b1 { width: 360px; height: 360px; top: -80px; right: -110px; background: #79c0f2; opacity: .75; animation: f1 18s ease-in-out infinite alternate; }
+  .b2 { width: 320px; height: 320px; top: 380px; left: -150px; background: #3d97de; opacity: .45; animation: f2 22s ease-in-out infinite alternate; }
+  .b3 { width: 300px; height: 300px; bottom: -70px; right: -80px; background: #9fd3f7; opacity: .8; animation: f3 17s ease-in-out infinite alternate; }
+  .b4 { width: 240px; height: 240px; top: 160px; left: 80px; background: #c5e4fb; opacity: .9; animation: f4 25s ease-in-out infinite alternate; }
+  @keyframes f1 { 50% { transform: translate(-90px, 140px) scale(1.15); } 100% { transform: translate(-180px, 300px) scale(.95); } }
+  @keyframes f2 { 50% { transform: translate(140px, -120px) scale(1.2); } 100% { transform: translate(220px, 120px) scale(1); } }
+  @keyframes f3 { 50% { transform: translate(-150px, -200px) scale(.9); } 100% { transform: translate(-40px, -360px) scale(1.15); } }
+  @keyframes f4 { 50% { transform: translate(120px, 260px) scale(1.25); } 100% { transform: translate(-60px, 460px) scale(.9); } }
+
+  /* ============ Glassmorphism ============ */
+  .glass { background: rgba(255,255,255,.42); backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%);
+    border: 1px solid rgba(255,255,255,.65); box-shadow: 0 18px 40px -26px rgba(10,47,79,.35), inset 0 1px 0 rgba(255,255,255,.8); border-radius: 30px; }
+  .glass-soft { background: rgba(255,255,255,.32); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,.55); }
+  .glass-header { background: rgba(255,255,255,.3); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid rgba(255,255,255,.5); box-shadow: 0 10px 30px -20px rgba(10,47,79,.35); }
+  .glass-nav { background: rgba(255,255,255,.4); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255,255,255,.7); box-shadow: 0 18px 40px -12px rgba(10,47,79,.35), inset 0 1px 0 rgba(255,255,255,.9); }
+  .glass-pill { background: rgba(255,255,255,.5); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,.75); box-shadow: 0 8px 20px -12px rgba(10,47,79,.35); }
+  .glass-menu { background: rgba(255,255,255,.78); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255,255,255,.9); box-shadow: 0 24px 50px -20px rgba(10,47,79,.45); }
+  .tile { background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.7); }
+
+  .btn-navy { background: linear-gradient(135deg, var(--air), var(--air-dark)); color: #fff; box-shadow: 0 16px 30px -16px rgba(10,47,79,.85); transition: transform .15s, opacity .3s; }
+  .btn-navy:active:not(:disabled) { transform: scale(.98); }
+  .btn-navy:disabled { background: rgba(255,255,255,.5); color: #93a6ba; box-shadow: none; }
+  .inp { width: 100%; height: 58px; border-radius: 18px; border: 1px solid rgba(255,255,255,.8); background: rgba(255,255,255,.6); padding: 0 18px; font-size: 17px; color: var(--navy); outline: none; transition: border .2s, box-shadow .2s, background .2s; }
+  .inp::placeholder { color: #8ea3b8; }
+  .inp:focus { border-color: var(--azure); background: rgba(255,255,255,.85); box-shadow: 0 0 0 4px rgba(59,163,230,.18); }
+  .tgl { width: 51px; height: 31px; border-radius: 999px; background: rgba(10,47,79,.15); position: relative; transition: background .25s; flex-shrink: 0; }
+  .tgl.on { background: var(--air); }
+  .tgl::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.2); transition: transform .3s cubic-bezier(.3,1.3,.5,1); }
+  .tgl.on::after { transform: translateX(20px); }
+
+  .noscroll::-webkit-scrollbar { display: none; } .noscroll { scrollbar-width: none; }
+  @keyframes enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .enter { animation: enter .5s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } } .fade-in { animation: fadeIn .25s ease both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } } .drop { animation: drop .22s ease both; transform-origin: top right; }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } } .pop { animation: pop .6s cubic-bezier(.3,1.4,.5,1) both; }
+  @keyframes spin { to { transform: rotate(360deg); } } .spin { animation: spin 1s linear infinite; }
+  @keyframes ring { 0% { transform: scale(.85); opacity: .6; } 100% { transform: scale(1.3); opacity: 0; } }
+  .ring { position: absolute; border-radius: 50%; border: 2px solid var(--air); animation: ring 2.6s cubic-bezier(.2,.6,.4,1) infinite; }
+  @keyframes sheetUp { from { transform: translateY(110%); } to { transform: none; } } .sheet-up { animation: sheetUp .45s cubic-bezier(.2,.9,.25,1) both; }
+  @keyframes bars { 0%,100% { transform: scaleY(.6); } 50% { transform: scaleY(1); } }
+  .bars svg path { transform-box: fill-box; transform-origin: center; animation: bars 1.1s ease-in-out infinite; }
+  .bars svg path:nth-child(2) { animation-delay: .1s; } .bars svg path:nth-child(3) { animation-delay: .2s; } .bars svg path:nth-child(4) { animation-delay: .3s; } .bars svg path:nth-child(5) { animation-delay: .4s; } .bars svg path:nth-child(6) { animation-delay: .5s; }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } } .floaty { animation: floaty 3.5s ease-in-out infinite; }
+  @keyframes dash { to { stroke-dashoffset: -40; } } .dash-anim { animation: dash 2.5s linear infinite; }
+  @keyframes shake { 10%,90% { transform: translateX(-1px); } 20%,80% { transform: translateX(2px); } 30%,50%,70% { transform: translateX(-4px); } 40%,60% { transform: translateX(4px); } }
+  .shake { animation: shake .45s both; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useContext, createContext } = React;
+
+/* =========================================================
+   I18N — Italiano / English
+   ========================================================= */
+const STR = {
+  heroA: ['Il tuo viaggio', 'Your journey'], heroB: ['comincia', 'starts'], heroC: ['qui.', 'here.'],
+  heroSub: ['Personalizza la tua esperienza a bordo: scegli il pasto del tuo prossimo volo.', 'Personalise your onboard experience: choose the meal for your next flight.'],
+  findTitle: ['Trova la tua prenotazione', 'Find your booking'], findSub: ['Bastano i dati del tuo biglietto', 'Your ticket details are all you need'],
+  airline: ['Compagnia aerea', 'Airline'], surname: ['Cognome', 'Surname'], surnamePh: ['Es. Rossi', 'E.g. Smith'],
+  code: ['Codice volo', 'Flight code'], eg: ['Es.', 'E.g.'], search: ['Cerca il mio volo', 'Find my flight'], searching: ['Ricerca in corso…', 'Searching…'],
+  safe: ['I tuoi dati di viaggio restano al sicuro', 'Your travel data stays safe'], moreAirlines: ['Altre compagnie in arrivo', 'More airlines coming soon'],
+  flights: ['voli', 'flights'], demoCodes: ['Voli disponibili nella demo', 'Flights available in the demo'],
+  errEmpty: ['Inserisci il codice volo.', 'Enter your flight code.'],
+  errNotFound: ['Volo "{c}" non trovato. Controlla il codice sul tuo biglietto.', 'Flight "{c}" not found. Check the code on your ticket.'],
+  errOwner: ['Il volo {c} è operato da {a}. Seleziona la compagnia corretta.', 'Flight {c} is operated by {a}. Select the correct airline.'],
+  backSearch: ['Torna alla ricerca', 'Back to search'], myFlight: ['Il mio prossimo volo', 'My next flight'], route: ['Tratta', 'Route'],
+  passenger: ['Passeggero', 'Passenger'], open: ['Preordini aperti', 'Pre-orders open'], closed: ['Preordini chiusi', 'Pre-orders closed'],
+  missing: ['Mancano', 'Departure in'], hours: ['ore', 'hours'],
+  leftOpen: ['alla partenza. Scegli il tuo pasto prima che il servizio chiuda.', 'Choose your meal before the service closes.'],
+  leftClosed: ['alla partenza. Il servizio di prenotazione pasti chiude 24 ore prima della partenza.', 'Meal pre-ordering closes 24 hours before departure.'],
+  bookMeal: ['Prenota Pasto', 'Book your meal'], chooseMenu: ['Scegli il tuo menu', 'Choose your menu'], editMeal: ['Modifica il pasto', 'Edit your meal'], bookingClosed: ['Prenotazione chiusa', 'Booking closed'],
+  wasteBanner: ['Preordinando aiuti a ridurre lo spreco alimentare.', 'By pre-ordering you help reduce food waste.'],
+  booked: ['Pasto già prenotato', 'Meal already booked'], bookedSub: ['Codice {c} · modificabile fino a 24 ore prima della partenza', 'Code {c} · editable up to 24 hours before departure'],
+  susT: ['Sostenibilità', 'Sustainability'], susD: ['Preordinando il tuo pasto oggi, aiuti a ridurre lo spreco alimentare a bordo.', 'By pre-ordering your meal today, you help reduce food waste on board.'],
+  h24T: ['Entro 24 ore', 'Within 24 hours'], h24D: ['La prenotazione dei pasti si chiude 24 ore prima della partenza.', 'Meal booking closes 24 hours before departure.'],
+  likeT: ['Come piace a te', 'Your way'], likeD: ['Segnala le tue esigenze alimentari e personalizza il pasto.', 'Tell us your dietary needs and personalise your meal.'],
+  demo24: ['Demo: simula meno di 24h alla partenza', 'Demo: simulate less than 24h to departure'],
+  backFlight: ['Torna al volo', 'Back to flight'], dietEyebrow: ['Un menu pensato per te', 'A menu made for you'],
+  dietTitle: ['Hai esigenze alimentari specifiche', 'Do you have specific dietary needs'],
+  dietSub: ['Seleziona quello che fa per te. Ci aiuterà a personalizzare la tua esperienza a bordo.', 'Select what applies to you. It helps us personalise your onboard experience.'],
+  toMenu: ['Procedi al Menu', 'Go to menu'], noNeeds: ['Nessuna esigenza? Prosegui pure.', 'No special needs? Just continue.'],
+  editPrefs: ['Modifica le preferenze', 'Edit preferences'], economy: ['Classe Economy', 'Economy Class'], menuTitle: ['Il menu del tuo volo', 'Your flight menu'],
+  flight: ['Volo', 'Flight'], h48: ['48h alla partenza', '48h to departure'], chosenBadge: ['✓ Scelto', '✓ Selected'], choose1: ['Scegli 1', 'Choose 1'],
+  notSuitable: ['Non adatto alle tue esigenze', 'Not suitable for your needs'],
+  drinksT: ['Da bere', 'Drinks'], drinksD: ['Inclusi in tutti i servizi · seleziona le tue preferenze', 'Included in every service · select your preferences'],
+  add: ['Aggiungi', 'Add'], added: ['Aggiunto', 'Added'], addExtra: ['Aggiungi Extra', 'Add extra'],
+  menuComplete: ['Menu completo ✓', 'Menu complete ✓'], chooseEach: ['Scegli una proposta per ogni servizio', 'Pick an option for each service'], review: ['Rivedi', 'Review'],
+  backMenu: ['Torna al menu', 'Back to menu'], gate: ['Quasi al gate', 'Almost at the gate'], confA: ['Il tuo menu,', 'Your menu,'], confB: ['a bordo.', 'on board.'],
+  confSub: ['Dai un ultimo sguardo alle tue scelte prima di confermare.', 'Take a last look at your choices before confirming.'],
+  yourTrip: ['Il tuo viaggio', 'Your trip'], hoursToDep: ['48 ore alla partenza', '48 hours to departure'], yourSel: ['La tua selezione', 'Your selection'],
+  selected: ['Scelto', 'Selected'], includedIn: ['Incluso nel servizio', 'Included in this service'], extrasTotal: ['Totale extra', 'Extras total'],
+  includedTicket: ['Incluso nel biglietto', 'Included in your ticket'], served: ['Il tuo pasto sarà servito al tuo posto durante il volo.', 'Your meal will be served at your seat during the flight.'],
+  confirm: ['Conferma Prenotazione', 'Confirm booking'], editMenu: ['Modifica il mio menu', 'Edit my menu'], ready: ['Tutto pronto per il decollo', 'Ready for take-off'],
+  successITA: ['Pasto prenotato con successo!', 'Meal booked successfully!'], successEK: ['Pasto confermato!', 'Meal confirmed!'],
+  successSubITA: ['Il tuo ordine sarà servito al tuo posto durante il volo.', 'Your order will be served at your seat during the flight.'],
+  successSubEK: ['Grazie per averci aiutato a volare in modo più sostenibile.', 'Thank you for helping us fly more sustainably.'],
+  orderCode: ['Codice ordine', 'Order code'],
+  wasteNote: ['Un pasto pre-ordinato è un pasto che non verrà sprecato: a bordo verrà caricato solo ciò che serve.', 'A pre-ordered meal is a meal that won’t be wasted: only what’s needed is loaded on board.'],
+  goFlight: ['Vai a Volo Attuale', 'Go to Current Flight'], onboard: ['A bordo', 'On board'], inflA: ['Il tuo volo,', 'Your flight,'], inflB: ['in un tocco.', 'in one tap.'],
+  newExp: ['Una nuova esperienza a bordo', 'A new onboard experience'],
+  nfcTitle: ['Avvicina il tuo smartphone alla Meal Box per scoprire di più', 'Hold your smartphone near the Meal Box to discover more'],
+  nfcSub: ['Tocca il pulsante per simulare la lettura del chip NFC e aprire la tua dashboard.', 'Tap the button to simulate reading the NFC chip and open your dashboard.'],
+  simulate: ['Simula scansione NFC', 'Simulate NFC scan'], nfcSecure: ['Connessione NFC sicura, senza app aggiuntive', 'Secure NFC connection, no extra apps'],
+  preordered: ['Pasto pre-ordinato', 'Pre-ordered meal'], dayMenu: ['Menu del giorno', 'Menu of the day'],
+  sheetReady: ['Pronto per la scansione', 'Ready to scan'], sheetDone: ['Fatto', 'Done'],
+  sheetReadyD: ['Avvicina l’iPhone al chip NFC sul coperchio della Meal Box.', 'Hold your iPhone near the NFC chip on the Meal Box lid.'],
+  sheetReading: ['Lettura del chip InEat in corso…', 'Reading the InEat chip…'], sheetDoneD: ['InEat Box rilevata. Apertura in corso…', 'InEat Box detected. Opening…'],
+  cancel: ['Annulla', 'Cancel'], islReady: ['Pronto per NFC', 'Ready for NFC'], islReading: ['Lettura chip…', 'Reading chip…'],
+  scanAgain: ['Scansiona di nuovo', 'Scan again'], scanOk: ['Scansione NFC riuscita', 'NFC scan successful'],
+  material: ['Materiale', 'Material'], cycle: ['Ciclo', 'Cycle'], cycleV: ['37° volo', '37th flight'], seal: ['Sigillo', 'Seal'], sealV: ['Integro', 'Intact'],
+  tab1: ['Il tuo pasto', 'Your meal'], tab2: ['BioPP', 'BioPP'], tab3: ['Ciclo di vita', 'Life cycle'],
+  eatingT: ['Cosa stai mangiando', 'What you’re eating'], safety: ['Sicurezza ingredienti', 'Ingredient safety'],
+  confirmed: ['Compatibile con le esigenze dichiarate: {d}', 'Matches your declared needs: {d}'],
+  allergyNote: ['Per allergie gravi segui le procedure della compagnia: il pasto non può garantire l’assenza di contaminazioni.', 'For severe allergies, follow the airline’s procedures: the meal cannot guarantee the absence of cross-contamination.'], stdMenu: ['Menu standard: nessuna esigenza dichiarata', 'Standard menu: no dietary needs declared'],
+  sealOk: ['Sigillo antimanomissione integro', 'Tamper-proof seal intact'], cold: ['Catena del freddo rispettata · 3 °C', 'Cold chain respected · 3 °C'], example: ['Esempio', 'Example'],
+  bioT: ['Il tuo Packaging in BioPP', 'Your BioPP packaging'], bioH: ['Questa non è plastica monouso.', 'This is not single-use plastic.'],
+  bioD1: ['La tua box è in', 'Your box is made of'],
+  bioD2: [', un polipropilene prodotto in parte da scarti e residui di origine vegetale. Le stesse prestazioni della plastica tradizionale, con una quota da fonti rinnovabili.', ', a polypropylene made in part from plant waste and residues. The same performance as conventional plastic, with a share from renewable sources.'],
+  f1: ['Quota rinnovabile', 'Renewable share'], f1d: ['In parte da scarti vegetali', 'Partly from plant waste'],
+  f2: ['Riutilizzabile', 'Reusable'], f2d: ['Lavata e riusata per più voli', 'Washed and reused across many flights'],
+  f3: ['Modulare', 'Modular'], f3d: ['Scomparti per ogni esigenza alimentare', 'Compartments for every dietary need'],
+  f4: ['Personalizzata', 'Customised'], f4d: ['Con l’identità di {a}', 'With {a}’s identity'],
+  foot: ['Impronta per pasto servito', 'Footprint per meal served'], est: ['Stima illustrativa', 'Illustrative estimate'],
+  single: ['Vassoio in plastica monouso', 'Single-use plastic tray'], reuse: ['InEat Box in BioPP (riutilizzo)', 'InEat Box in BioPP (reuse)'],
+  lifeT: ['Il Ciclo di Vita · Economia Circolare', 'Life cycle · Circular economy'],
+  stepA: ['Produzione da scarti rinnovabili', 'Made from renewable waste'],
+  stepAd: ['Residui vegetali rinnovabili entrano nella produzione del BioPP, stampato in box modulari personalizzate per la compagnia.', 'Renewable plant residues are used to produce BioPP, moulded into modular boxes customised for each airline.'],
+  stepB: ['Il tuo pasto di oggi', 'Your meal today'], stepBd: ['Riutilizzo continuo: dopo il lavaggio industriale questa box tornerà a bordo.', 'Continuous reuse: after industrial washing this box returns on board.'],
+  stepC: ['Fine vita e riciclo', 'End of life and recycling'], stepCd: ['L’obiettivo è riciclare la box in nuovi componenti aerei: pannelli, tavolini, parti dei sedili.', 'The goal is to recycle the box into new aircraft parts: panels, tray tables, seat parts.'],
+  youHere: ['SEI QUI', 'YOU ARE HERE'],
+  cta: ['Aiutaci a chiudere il cerchio: lascia la box chiusa sul tavolino, il nostro equipaggio la recupererà per il lavaggio e il prossimo volo.', 'Help us close the loop: leave the box closed on your tray table — our crew will collect it for washing and the next flight.'],
+  ctaBtn: ['Lascerò la box chiusa', 'I’ll leave the box closed'], ctaThanks: ['Grazie! Sei parte del ciclo 🌱', 'Thank you! You’re part of the loop 🌱'],
+  storyEyebrow: ['La nostra storia', 'Our story'], storySub: ['Rivoluzioniamo il pasto in Economy Class sui voli intercontinentali.', 'We are reinventing the Economy Class meal on long-haul flights.'],
+  inn: ['Innovazione', 'Innovation'], innD: ['Pre-ordine digitale e chip NFC che collegano la box fisica all’app.', 'Digital pre-ordering and NFC chips linking the physical box to the app.'],
+  incl: ['Inclusione', 'Inclusion'], inclD: ['Profili alimentari per intolleranze, diete, religioni e bambini.', 'Dietary profiles for intolerances, diets, religions and children.'],
+  integ: ['Integrazione', 'Integration'], integD: ['Connessi ai sistemi di prenotazione e catering della compagnia.', 'Connected to the airline’s booking and catering systems.'],
+  eatT: ['Eat · l’esperienza del pasto', 'Eat · the meal experience'], eatD: ['Un momento del volo che torna piacevole, anche in Economy.', 'A moment of the flight that becomes enjoyable again, even in Economy.'],
+  b2b: ['Modello B2B2C', 'B2B2C model'],
+  b1: ['Fornisce meal box modulari e riutilizzabili in BioPP', 'Supplies modular, reusable BioPP meal boxes'],
+  b2t: ['Compagnia aerea', 'Airline'], b2: ['Le personalizza con il proprio logo e i propri colori', 'Customises them with its own logo and colours'],
+  b3t: ['Passeggero', 'Passenger'], b3: ['Pre-ordina dall’app e riceve il pasto giusto al posto', 'Pre-orders in the app and gets the right meal at the seat'],
+  custT: ['Stessa box, identità diversa.', 'Same box, different identity.'], custHint: ['Tocca una compagnia per cambiare il tema dell’app.', 'Tap an airline to change the app theme.'],
+  circ: ['Economia circolare', 'Circular economy'], loop: ['Ciclo chiuso', 'Closed loop'],
+  n1: ['Scarti vegetali', 'Plant waste'], n2: ['Meal Box', 'Meal Box'], n3: ['Riuso a bordo', 'Reuse on board'], n4: ['Arredi cabina', 'Cabin furniture'],
+  circD: ['A fine vita, l’obiettivo è trasformare le box in sedili, tavolini e pannelli della cabina.', 'At end of life, the goal is to turn the boxes into cabin seats, tray tables and panels.'],
+  impact: ['Valori obiettivo illustrativi del prototipo.', 'Illustrative target values of the prototype.'],
+  s1: ['spreco alimentare', 'food waste'], s2: ['cicli di riuso', 'reuse cycles'], s3: ['formato per la flotta', 'format for the fleet'],
+  navBook: ['Prenota', 'Book'], navFlight: ['Volo Attuale', 'Current Flight'], navStory: ['InEat Story', 'InEat Story'],
+  language: ['Lingua', 'Language'], boxTag: ['BioPP · RIUTILIZZABILE', 'BioPP · REUSABLE'],
+  /* --- Scelta servizi / No Meal --- */
+  svcEyebrow: ['Zero Waste · I tuoi servizi', 'Zero Waste · Your services'],
+  svcTitle: ['Quali servizi desideri a bordo?', 'Which services would you like on board?'],
+  svcSub: ['Personalizza i momenti del tuo volo. Rinunciare ai pasti che non consumerai riduce lo spreco alimentare e il peso a bordo.', 'Personalise the moments of your flight. Skipping the meals you won’t eat reduces food waste and weight on board.'],
+  noMealT: ['Nessun pasto (No Meal completo)', 'No meal (full No Meal)'],
+  noMealD: ['Non desidero ricevere alcun servizio di ristorazione durante questo volo', 'I don’t wish to receive any catering service during this flight'],
+  svcOnRoute: ['Servizi previsti su questa tratta', 'Services planned on this route'],
+  saving: ['Risparmio stimato: -{g} g di spreco alimentare', 'Estimated saving: -{g} g of food waste'],
+  willReceive: ['Lo riceverai a bordo', 'You’ll receive it on board'],
+  courses: ['{n} portate', '{n} courses'], withChoice: ['scelta tra {n} proposte', 'choice of {n} options'],
+  totalSaving: ['Spreco evitato: {g} g · {co} kg CO₂e', 'Waste avoided: {g} g · {co} kg CO₂e'],
+  noSaving: ['Riceverai tutti i servizi previsti', 'You’ll receive every planned service'],
+  continueMenu: ['Continua al menu · {n}/{t}', 'Continue to menu · {n}/{t}'], confirmNoMeal: ['Conferma No Meal', 'Confirm No Meal'],
+  skippedRow: ['No Meal (Rinuncia confermata)', 'No Meal (opt-out confirmed)'],
+  course1: ['1 portata', '1 course'],
+  fixedAlt: ['Non adatto alle tue esigenze · sostituito da un’alternativa certificata ({c})', 'Not suitable for your needs · replaced by a certified alternative ({c})'],
+  servedNoMeal: ['Nessun pasto verrà caricato a bordo per te: meno spreco e meno peso in volo.', 'No meal will be loaded on board for you: less waste and less weight in flight.'],
+  wasteNoteNoMeal: ['Rinunciando ai pasti che non avresti consumato eviti che cibo inutilizzato venga caricato e sprecato.', 'By skipping meals you wouldn’t have eaten, you prevent unused food from being loaded and wasted.'],
+  noMealBanner: ['Hai scelto di non ricevere pasti durante questo volo. Grazie per aver ridotto lo spreco a bordo.', 'You chose not to receive any meals on this flight. Thank you for reducing waste on board.'],
+  backDiet: ['Torna alle esigenze', 'Back to dietary needs'], backServices: ['Modifica i servizi', 'Edit services'],
+  successNoMeal: ['Rinuncia confermata!', 'Opt-out confirmed!'], estNote: ['Stime illustrative per il prototipo', 'Illustrative estimates for the prototype'],
+  /* --- InEat Story nascosta + Cultura --- */
+  navCulture: ['Cultura', 'Culture'],
+  storyPill: ['Scopri la storia della tua Box (BioPP)', 'Discover your Box’s story (BioPP)'],
+  storyModalEyebrow: ['InEat Story · My InEat Box', 'InEat Story · My InEat Box'], tabStory: ['InEat Story', 'InEat Story'],
+  close: ['Chiudi', 'Close'], closeBack: ['Chiudi · Torna al volo', 'Close · Back to flight'],
+  cultEyebrow: ['Guida di destinazione', 'Destination guide'], cultTab1: ['Cultura & Galateo', 'Culture & Etiquette'], cultTab2: ['Cucina Tipica', 'Local Cuisine'],
+  cultLockT: ['Sblocca la guida del tuo viaggio', 'Unlock your travel guide'],
+  cultLockD: ['Inserisci prima il tuo codice volo: ti mostreremo cultura, galateo e cucina tipica della tua destinazione.', 'Enter your flight code first: we’ll show you the culture, etiquette and local food of your destination.'],
+  cultGo: ['Inserisci il codice volo', 'Enter your flight code'], cultPreview: ['Oppure sfoglia un’anteprima', 'Or browse a preview'],
+  cultSoonT: ['Guida in arrivo per {c}', 'Guide coming soon for {c}'],
+  cultSoonD: ['Stiamo preparando i contenuti per questa destinazione. Intanto puoi sfogliare le altre guide.', 'We’re preparing content for this destination. Meanwhile, you can browse the other guides.'],
+  previewBadge: ['Anteprima', 'Preview'], backDest: ['Torna alle destinazioni', 'Back to destinations'], yourDest: ['La tua destinazione', 'Your destination'],
+  cultFoot: ['Contenuti editoriali a cura di InEat. Fotografie: Unsplash e materiali del progetto.', 'Editorial content by InEat. Photos: Unsplash and project materials.'], cultTitle: ['Prima di atterrare', 'Before you land'],
+};
+const CITY_EN = { 'Roma': 'Rome', 'Atene': 'Athens' };
+const LangCtx = createContext('it');
+function useI18n() {
+  const lang = useContext(LangCtx);
+  const i = lang === 'en' ? 1 : 0;
+  const t = (k, vars) => { let s = (STR[k] || [k, k])[i]; if (vars) Object.entries(vars).forEach(([a, b]) => { s = s.replace('{' + a + '}', b); }); return s; };
+  const tx = v => (v == null ? '' : typeof v === 'string' ? v : v[lang]);
+  const rt = r => (lang === 'en' ? r.split(' - ').map(c => CITY_EN[c] || c).join(' - ') : r);
+  return { lang, t, tx, rt };
+}
+const L = (it, en) => ({ it, en });
+
+/* =========================================================
+   ICONE (stile Lucide, SVG inline)
+   ========================================================= */
+const ICONS = {
+  asterisk: '<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>', chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', arrowLeft: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  sprout: '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
+  recycle: '<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  factory: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
+  armchair: '<path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+  palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 2-1.73Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  audio: '<path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/>',
+  smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+  wine: '<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  swap: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
+  coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  compass: '<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>',
+  book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+};
+function Icon({ name, size = 20, className = '', stroke = 2, style }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round"
+    className={className} style={style} dangerouslySetInnerHTML={{ __html: ICONS[name] || '' }} />;
+}
+
+/* =========================================================
+   DATABASE DI ROUTING (codice volo -> rotta + chiave menu)
+   ========================================================= */
+const flightDatabase = {
+  // ITA AIRWAYS
+  "AZ 602": { route: "Roma - New York", menu: "ITA_NY" },
+  "AZ 603": { route: "New York - Roma", menu: "ITA_NY" },
+  "AZ 672": { route: "Roma - Rio de Janeiro", menu: "ITA_RIO" },
+  "AZ 673": { route: "Rio de Janeiro - Roma", menu: "ITA_RIO" },
+  "AZ 628": { route: "Roma - Chicago", menu: "ITA_NY" },
+  "AZ 629": { route: "Chicago - Roma", menu: "ITA_NY" },
+  "AZ 650": { route: "Roma - Toronto", menu: "ITA_NY" },
+  "AZ 651": { route: "Toronto - Roma", menu: "ITA_NY" },
+  "AZ 758": { route: "Roma - Bangkok", menu: "ITA_BKK" },
+  "AZ 759": { route: "Bangkok - Roma", menu: "ITA_BKK" },
+  "AZ 792": { route: "Roma - Tokyo", menu: "ITA_TYO" },
+  "AZ 793": { route: "Tokyo - Roma", menu: "ITA_TYO" },
+
+  // EMIRATES
+  "EK 414": { route: "Dubai - Sydney", menu: "EK_SYD" },
+  "EK 312": { route: "Dubai - Tokyo", menu: "EK_TYO" },
+  "EK 241": { route: "Dubai - Toronto", menu: "EK_YTO" },
+  "EK 209": { route: "Atene - Newark (New York)", menu: "EK_EWR" },
+  "EK 247": { route: "Dubai - Rio de Janeiro", menu: "EK_GIG" },
+  "EK 235": { route: "Dubai - Chicago", menu: "EK_ORD" },
+  "EK 098": { route: "Roma - Dubai", menu: "EK_DXB_OUT" },
+  "EK 097": { route: "Dubai - Roma", menu: "EK_DXB_IN" },
+  "EK 440": { route: "Dubai - Adelaide", menu: "EK_ADL" },
+  "EK 237": { route: "Dubai - Boston", menu: "EK_BOS" } // "EK237" viene normalizzato in "EK 237"
+};
+const AIRPORTS = { 'roma': 'FCO', 'new york': 'JFK', 'rio de janeiro': 'GIG', 'chicago': 'ORD', 'toronto': 'YYZ', 'bangkok': 'BKK',
+  'tokyo': 'HND', 'dubai': 'DXB', 'atene': 'ATH', 'newark (new york)': 'EWR', 'sydney': 'SYD', 'adelaide': 'ADL', 'boston': 'BOS' };
+
+/* Airline Customization — logoUrl: percorso del logo ufficiale per sostituire il segnaposto */
+const AIRLINES = {
+  emirates: { id: 'emirates', name: 'Emirates', prefix: 'EK', initials: 'EK', hub: L('Hub Dubai International', 'Dubai International hub'), logoUrl: '',
+    color: '#c8102e', dark: '#6e0a1b', logoBg: 'linear-gradient(135deg,#e0243f,#8f0b20)', logoInk: '#f3cf86',
+    grad: 'linear-gradient(155deg,#cf1f3c 0%,#9b0d25 50%,#5c0815 100%)', btn: '#e3b65f', btnInk: '#3a0a12', hi: '#f3cf86', example: 'EK 414' },
+  ita: { id: 'ita', name: 'ITA Airways', prefix: 'AZ', initials: 'ITA', hub: L('Hub Roma Fiumicino', 'Rome Fiumicino hub'), logoUrl: '',
+    color: '#0f6fb8', dark: '#0a2f4f', logoBg: 'linear-gradient(135deg,#2a9be0,#0a4f8a)', logoInk: '#ffffff',
+    grad: 'linear-gradient(155deg,#2a9be0 0%,#0f6fb8 45%,#0a3f6b 100%)', btn: '#ffffff', btnInk: '#0a2f4f', hi: '#a9e0ff', example: 'AZ 602' },
+};
+const DEMO_FLIGHT = { emirates: 'EK 414', ita: 'AZ 602' };
+
+/* Normalizza l'input ("ek414", "EK  414", "ek98") -> "EK 414" / "EK 098" e fa un match ESATTO sul database */
+const normalizeCode = s => {
+  const c = (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const m = c.match(/^([A-Z]{2})(\d{1,4})$/);
+  return m ? `${m[1]} ${m[2].padStart(3, '0')}` : (s || '').toUpperCase().trim();
+};
+function lookupFlight(airlineId, input) {
+  const code = normalizeCode(input);
+  if (!code) return { error: ['errEmpty', {}] };
+  const rec = flightDatabase[code];
+  if (!rec) return { error: ['errNotFound', { c: code }] };
+  const owner = code.startsWith('AZ') ? 'ita' : 'emirates';
+  if (owner !== airlineId) return { error: ['errOwner', { c: code, a: AIRLINES[owner].name }] };
+  const [fromCity, toCity] = rec.route.split(' - ');
+  const ap = c => AIRPORTS[c.toLowerCase()] || '—';
+  return { flight: { code, route: rec.route, menu: rec.menu, airlineId, from: { city: fromCity, code: ap(fromCity) }, to: { city: toCity, code: ap(toCity) } } };
+}
+
+/* =========================================================
+   ESIGENZE ALIMENTARI
+   ========================================================= */
+const DIETS = [
+  { group: L('Intolleranze', 'Intolerances'), icon: 'shield', items: [{ id: 'gf', label: L('Senza Glutine', 'Gluten free'), iata: 'GFML' }, { id: 'lf', label: L('Senza Lattosio', 'Lactose free'), iata: 'NLML' }] },
+  { group: L('Diete', 'Diets'), icon: 'leaf', items: [{ id: 'vegan', label: L('Vegano', 'Vegan'), iata: 'VGML' }, { id: 'veg', label: L('Vegetariano', 'Vegetarian'), iata: 'VLML' },
+    { id: 'lowsalt', label: L('Basso contenuto di sale', 'Low salt'), iata: 'LSML' }, { id: 'diabetic', label: L('Diabetico', 'Diabetic'), iata: 'DBML' }] },
+  { group: L('Religione', 'Religion'), icon: 'sparkles', items: [{ id: 'kosher', label: L('Kosher', 'Kosher'), iata: 'KSML' }, { id: 'halal', label: L('Halal', 'Halal'), iata: 'MOML' }, { id: 'hindu', label: L('Indù', 'Hindu'), iata: 'HNML' }] },
+  { group: L('Bambini', 'Children'), icon: 'heart', items: [{ id: 'baby', label: L('Baby Meal (0-2 anni)', 'Baby Meal (0-2 years)'), iata: 'BBML' }, { id: 'child', label: L('Child Meal (2-12 anni)', 'Child Meal (2-12 years)'), iata: 'CHML' }] },
+];
+const DIET_MAP = Object.fromEntries(DIETS.flatMap(g => g.items).map(d => [d.id, d]));
+const ALL = Object.keys(DIET_MAP);
+const shortLabel = (f, tx) => tx(DIET_MAP[f].label).replace(/ \(.*\)/, '');
+
+/* =========================================================
+   MENU — fixed = incluso · choice = SCELTA 1 vs SCELTA 2 · add = da aggiungere (anche a pagamento)
+   ========================================================= */
+const LBL = {
+  ant: L('Antipasto', 'Starter'), dolce: L('Dolce', 'Dessert'), spunt: L('Spuntino', 'Snack'), col: L('Colazione', 'Breakfast'),
+  colSacco: L('Colazione al sacco', 'Breakfast bag'), cenaSacco: L('Cena al sacco', 'Dinner bag'), pane: L('Pane', 'Bread'), bev: L('Bevande', 'Drinks'),
+  bevInc: L('Bevande incluse', 'Included drinks'), main: L('Piatto principale', 'Main course'), mainC: L('Piatto principale a scelta', 'Main course · choose one'),
+  pranzoC: L('Pranzo a scelta', 'Lunch · choose one'), cenaC: L('Cena a scelta', 'Dinner · choose one'), colC: L('Colazione a scelta', 'Breakfast · choose one'),
+  propC: L('Proposta a scelta', 'Set menu · choose one'), spuntC: L('Spuntino a scelta', 'Snack · choose one'), richiesta: L('Su richiesta', 'On request'),
+  stuzz: L('Stuzzichino', 'Appetiser'), pastic: L('Pasticceria e sandwich', 'Pastries & sandwiches'), pasto: L('Pasto', 'Main'), frutta: L('Frutta', 'Fruit'),
+  note: L('Nota', 'Note'), extra: L('Premium Extra', 'Premium extra'), spuntL: L('Spuntino leggero', 'Light snack'),
+  pasta: L('Proposta Pasta', 'Pasta option'), carne: L('Proposta Carne', 'Meat option'), occ: L('Proposta Occidentale', 'Western option'), asia: L('Proposta Asiatica', 'Asian option'),
+  p1: L('Proposta 1', 'Option 1'), p2: L('Proposta 2', 'Option 2'), omelette: L('Proposta Omelette', 'Omelette option'), crepes: L('Proposta Crêpes', 'Crêpes option'),
+  pizzaEK: L('Pizza Emirates', 'Emirates pizza'), premium: L('Premium', 'Premium'), vegL: L('Proposta Vegetariana', 'Vegetarian option'),
+};
+const fixed = (lbl, it, en) => ({ type: 'fixed', label: LBL[lbl], text: L(it, en) });
+const choice = (lbl, options, note) => ({ type: 'choice', label: LBL[lbl], options, note });
+const opt = (tag, it, en, ok, courses) => ({ tag: LBL[tag], name: L(it, en), ok, courses: courses && courses.map(([l, a, b]) => [LBL[l], L(a, b)]) });
+const add = (lbl, tag, it, en, ok, price) => ({ type: 'add', label: LBL[lbl], item: { tag: LBL[tag], name: L(it, en), ok, price } });
+const service = (it, en, courses) => ({ title: L(it, en), courses });
+
+const ITA_DRINKS = [['Acqua', 'Water'], ['Succhi', 'Juices'], ['Coca Cola', 'Coca Cola'], ['Coca Cola Zero', 'Coca Cola Zero'], ['Birra', 'Beer'],
+  ['Vino bianco', 'White wine'], ['Vino rosso', 'Red wine'], ['Tisane', 'Herbal teas'], ['Tè', 'Tea'], ['Camomilla', 'Chamomile'], ['Caffè', 'Coffee']].map(([a, b]) => L(a, b));
+const ALCOHOL = ['Birra', 'Vino bianco', 'Vino rosso'];
+
+const D = {
+  salame: ['ant', 'Salame Napoli, Emmental, mix di olive verdi e nere Jumbo', 'Napoli salami, Emmental, mix of green and black Jumbo olives'],
+  roast: ['ant', 'Roastbeef con insalata di mais e patate', 'Roast beef with corn and potato salad'],
+  lasagna: (t = 'pasta') => opt(t, 'Lasagna con pesto trapanese, melanzane, mozzarella e salsa vellutata al basilico', 'Lasagna with Trapani pesto, aubergine, mozzarella and creamy basil sauce', ['veg', 'hindu']),
+  polpette: () => opt('carne', 'Polpette di pollo in salsa al limone di Amalfi, zucchine, morbido di patate e olive', 'Chicken meatballs in Amalfi lemon sauce, courgettes, soft potatoes and olives', ['gf', 'hindu', 'child']),
+  ravioli: (t = 'pasta') => opt(t, 'Ravioli di ricotta al pomodoro San Marzano e Parmigiano', 'Ricotta ravioli with San Marzano tomato and Parmesan', ['veg', 'hindu', 'child']),
+  tagliata: () => opt('carne', 'Tagliata di petto di pollo in demi-glace, patate arrosto, carote e zucchine saltate', 'Sliced chicken breast in demi-glace, roast potatoes, sautéed carrots and courgettes', ['gf', 'lf', 'hindu', 'diabetic', 'lowsalt']),
+  gelato: ['dolce', 'Coppetta di gelato alla vaniglia', 'Vanilla ice cream cup'], tiramisu: ['dolce', 'Tiramisù', 'Tiramisù'],
+  cornetto: ['colSacco', 'Cornetto caldo, barretta ai cereali, biscotti, noci, focaccia vegetariana ripiena', 'Warm croissant, cereal bar, biscuits, walnuts, filled vegetarian focaccia'],
+  paninoVeg: ['spunt', 'Panino vegetariano', 'Vegetarian sandwich'],
+};
+const F = ([l, a, b]) => fixed(l, a, b);
+const MENUS = {
+  /* ---------------- ITA AIRWAYS ---------------- */
+  ITA_NY: { drinks: ITA_DRINKS, services: [
+    service('Primo Servizio · Pranzo', 'First service · Lunch', [F(D.salame), choice('pranzoC', [D.lasagna(), D.polpette()]), F(D.gelato), fixed('spunt', 'Calzone pomodoro e mozzarella', 'Tomato and mozzarella calzone')]),
+    service('Secondo Servizio · Cena', 'Second service · Dinner', [F(D.roast), choice('cenaC', [D.ravioli(), D.tagliata()]), F(D.tiramisu), fixed('col', 'Trancio di ciambellone marmorizzato', 'Slice of marble bundt cake')]),
+  ] },
+  ITA_RIO: { drinks: ITA_DRINKS, services: [
+    service('Primo Servizio · Cena', 'First service · Dinner', [F(D.salame), choice('cenaC', [D.lasagna(), D.polpette()]), F(D.gelato), F(D.cornetto), F(D.paninoVeg)]),
+    service('Secondo Servizio · Pranzo', 'Second service · Lunch', [F(D.roast), choice('pranzoC', [D.ravioli(), D.tagliata()]), F(D.tiramisu),
+      fixed('colSacco', 'Lievito dolce caldo, barretta ai cereali, biscotti, panino ripieno', 'Warm sweet bun, cereal bar, biscuits, filled sandwich'), F(D.paninoVeg)]),
+  ] },
+  ITA_BKK: { drinks: ITA_DRINKS, services: [
+    service('Primo Servizio · Pranzo', 'First service · Lunch', [fixed('ant', 'Salame Napoli, Emmental, olive Jumbo', 'Napoli salami, Emmental, Jumbo olives'),
+      choice('pranzoC', [D.lasagna('occ'), opt('asia', 'Pad thai con gamberi', 'Prawn pad thai', ['gf', 'lf'])]), F(D.gelato),
+      fixed('colSacco', 'Cornetto caldo, barretta, biscotti, noci, focaccia vegetariana', 'Warm croissant, bar, biscuits, walnuts, vegetarian focaccia')]),
+    service('Secondo Servizio · Pranzo', 'Second service · Lunch', [fixed('ant', 'Insalata mista con feta, cetrioli e olive', 'Mixed salad with feta, cucumber and olives'),
+      choice('pranzoC', [D.ravioli('occ'), opt('asia', 'Petto di pollo grigliato in demi-glace al timo, patate, carote e zucchine', 'Grilled chicken breast in thyme demi-glace, potatoes, carrots and courgettes', ['gf', 'lf', 'hindu', 'diabetic'])]),
+      F(D.tiramisu), fixed('spunt', 'Focaccia ripiena', 'Filled focaccia'), fixed('cenaSacco', 'Calzone ripieno vegetariano, barretta, biscotti, panino ripieno', 'Vegetarian calzone, bar, biscuits, filled sandwich')]),
+  ] },
+  ITA_TYO: { drinks: ITA_DRINKS, services: [
+    service('Primo Servizio · Pranzo', 'First service · Lunch', [
+      choice('propC', [
+        opt('occ', 'Lasagna con pesto trapanese', 'Lasagna with Trapani pesto', ['hindu'], [['ant', 'Salame Napoli, Emmental e olive', 'Napoli salami, Emmental and olives'], ['pasto', 'Lasagna con pesto trapanese', 'Lasagna with Trapani pesto'], ['dolce', 'Gelato alla vaniglia', 'Vanilla ice cream']]),
+        opt('asia', 'Pollo saltato con daikon e soia', 'Stir-fried chicken with daikon and soy', ['lf'], [['ant', 'Totano con senape, cetrioli marinati e carote julienne', 'Squid with mustard, pickled cucumber and julienned carrots'], ['pasto', 'Pollo saltato, daikon e soia con riso', 'Stir-fried chicken, daikon and soy with rice'], ['frutta', 'Frutta fresca', 'Fresh fruit']]),
+      ]), F(D.paninoVeg), F(D.cornetto)]),
+    service('Secondo Servizio · Pranzo', 'Second service · Lunch', [
+      choice('propC', [
+        opt('occ', 'Ravioli di ricotta al pomodoro', 'Ricotta ravioli with tomato', ['veg', 'hindu'], [['ant', 'Insalata mista, feta e olive', 'Mixed salad, feta and olives'], ['pasto', 'Ravioli di ricotta al pomodoro', 'Ricotta ravioli with tomato'], ['dolce', 'Tiramisù', 'Tiramisù']]),
+        opt('asia', 'Maiale grigliato in salsa giapponese', 'Grilled pork in Japanese sauce', ['lf'], [['ant', 'Insalata mista con omelette giapponese, tortino di pesce e zenzero', 'Mixed salad with Japanese omelette, fish cake and ginger'], ['pasto', 'Maiale grigliato in salsa giapponese, verdure, riso al vapore con furikake', 'Grilled pork in Japanese sauce, vegetables, steamed rice with furikake'], ['dolce', 'Tortina di fagioli rossi', 'Red bean cake']]),
+      ]),
+      choice('spuntC', [opt('p1', 'Panino vegetariano', 'Vegetarian sandwich', ['veg', 'hindu', 'child']), opt('p2', 'Onigiri', 'Onigiri', ['vegan', 'veg', 'lf', 'gf', 'hindu', 'child'])]),
+      fixed('cenaSacco', 'Pizza fritta, barretta, biscotti, mandorle/anacardi, focaccia ripiena', 'Fried pizza, bar, biscuits, almonds/cashews, filled focaccia')]),
+  ] },
+
+  /* ---------------- EMIRATES (tutti i piatti Halal) ---------------- */
+  EK_SYD: { services: [
+    service('Colazione', 'Breakfast', [fixed('ant', 'Frutta fresca di stagione e yogurt alla frutta', 'Fresh seasonal fruit and fruit yogurt'),
+      choice('colC', [
+        opt('omelette', 'Omelette al formaggio con salsiccia di pollo grigliata, patate a cubetti e funghi saltati con concassé di pomodoro', 'Cheese omelette with grilled chicken sausage, diced potatoes and sautéed mushrooms with tomato concassé', ['halal', 'gf', 'hindu']),
+        opt('crepes', 'Crêpes di verdure con funghi saltati e concassé di pomodoro, crocchette di patate e involtino primavera vegano agli spinaci', 'Vegetable crêpes with sautéed mushrooms and tomato concassé, potato croquettes and a vegan spinach spring roll', ['halal', 'veg', 'hindu', 'child'])]),
+      fixed('pane', 'Pav, incluso in tutti i pasti', 'Pav, included with every meal')]),
+    service('Spuntino', 'Snack', [add('spuntL', 'pizzaEK', 'Pizza vegetariana con pomodori, formaggio fuso e origano', 'Vegetarian pizza with tomatoes, melted cheese and oregano', ['halal', 'veg', 'hindu', 'child'])]),
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata di orzo con vinaigrette', 'Barley salad with vinaigrette'),
+      choice('pranzoC', [
+        opt('carne', 'Pollo grigliato con salsa di fagioli e mais, purè di patate dolci e broccoli', 'Grilled chicken with bean and corn salsa, sweet potato mash and broccoli', ['halal', 'gf', 'lf', 'hindu', 'diabetic']),
+        opt('vegL', 'Paella di verdure con peperoni e lenticchie brasate', 'Vegetable paella with peppers and braised lentils', ['halal', 'veg', 'vegan', 'gf', 'lf', 'hindu', 'child'])]),
+      fixed('dolce', 'Mousse al caramello e mela con crema alla vaniglia e crumble di biscotti', 'Caramel and apple mousse with vanilla cream and biscuit crumble'),
+      fixed('pane', 'Pav', 'Pav')]),
+    service('Bevande', 'Drinks', [fixed('bevInc', 'Selezione di succhi, tè e caffè in omaggio · pasto di ispirazione regionale', 'Complimentary juices, tea and coffee · regionally inspired meal'),
+      add('extra', 'premium', 'Moët & Chandon Brut 200ml', 'Moët & Chandon Brut 200ml', ALL.filter(f => !['halal', 'baby', 'child'].includes(f)), 20)]),
+  ] },
+  EK_TYO: { services: [
+    service('Colazione', 'Breakfast', [fixed('ant', 'Frutta fresca e yogurt', 'Fresh fruit and yogurt'),
+      choice('mainC', [opt('p1', 'Uova strapazzate con crema di spinaci, tacchino e rösti', 'Scrambled eggs with creamed spinach, turkey and rösti', ['halal', 'gf', 'hindu']),
+        opt('p2', 'Dory yakisoba con verdure in salsa di soia', 'Dory yakisoba with vegetables in soy sauce', ['halal', 'lf'])]),
+      fixed('pane', 'Croissant con burro e marmellata', 'Croissant with butter and jam'), fixed('bev', 'Succhi, tè verde sencha, caffè', 'Juices, sencha green tea, coffee')]),
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata estiva con olio d’oliva', 'Summer salad with olive oil'),
+      fixed('main', 'Pollo alla griglia in salsa ai funghi, polenta al basilico, broccoli e carote', 'Grilled chicken in mushroom sauce, basil polenta, broccoli and carrots'),
+      fixed('dolce', 'Torta al latte di mango, cioccolato', 'Mango milk cake, chocolate'), fixed('richiesta', 'Noodle istantanei', 'Instant noodles'), fixed('bev', 'Bevande varie e tè sencha', 'Assorted drinks and sencha tea')]),
+  ] },
+  EK_YTO: { services: [
+    service('Colazione', 'Breakfast', [fixed('ant', 'Frutta fresca e yogurt', 'Fresh fruit and yogurt'),
+      choice('mainC', [opt('p1', 'Omelette al formaggio con salsiccia di pollo, patate e funghi', 'Cheese omelette with chicken sausage, potatoes and mushrooms', ['halal', 'gf', 'hindu']),
+        opt('p2', 'Uttapam, frittelle di riso con sambar e idli', 'Uttapam rice pancakes with sambar and idli', ['halal', 'veg', 'vegan', 'gf', 'lf', 'hindu'])]),
+      fixed('pane', 'Croissant', 'Croissant')]),
+    service('Spuntini', 'Snacks', [choice('spuntC', [opt('p1', 'Pizza Margherita', 'Margherita pizza', ['halal', 'veg', 'hindu', 'child']),
+      opt('p2', 'Panino al pollo speziato con salsa all’aglio', 'Spiced chicken sandwich with garlic sauce', ['halal', 'hindu'])])]),
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata asiatica', 'Asian salad'),
+      choice('mainC', [opt('p1', 'Pollo al cocco e coriandolo, riso gelsomino e fagiolini', 'Coconut and coriander chicken, jasmine rice and green beans', ['halal', 'gf', 'lf', 'hindu']),
+        opt('p2', 'Kofta di verdure in salsa di pomodoro, riso biryani e anacardi', 'Vegetable kofta in tomato sauce, biryani rice and cashews', ['halal', 'veg', 'gf', 'hindu'])]),
+      fixed('dolce', 'Torta al latte di mango, cioccolato', 'Mango milk cake, chocolate')]),
+  ] },
+  EK_EWR: { services: [
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata greca, mousse allo yogurt e feta', 'Greek salad, yogurt mousse and feta'),
+      choice('mainC', [opt('p1', 'Pollo arrosto con salsa cremosa ai peperoni e pilaf', 'Roast chicken with creamy pepper sauce and pilaf', ['halal', 'gf', 'hindu']),
+        opt('p2', 'Ragù di manzo, fagioli, spinaci, polenta e taccole', 'Beef ragù, beans, spinach, polenta and snow peas', ['halal', 'gf', 'lf'])]),
+      fixed('dolce', 'Delizia Sticky Toffee', 'Sticky toffee delight')]),
+    service('Cena', 'Dinner', [fixed('ant', 'Insalata di orzo, olive, peperoni e miele', 'Barley salad, olives, peppers and honey'),
+      choice('mainC', [opt('p1', 'Pollo fritto in padella, salsa romesco, patate e spinaci', 'Pan-fried chicken, romesco sauce, potatoes and spinach', ['halal', 'lf', 'hindu']),
+        opt('p2', 'Kofta di agnello alla griglia, demi-glace, ratatouille, grano e tzatziki', 'Grilled lamb kofta, demi-glace, ratatouille, wheat and tzatziki', ['halal', 'hindu'])]),
+      fixed('dolce', 'Crema pasticcera con frutti di bosco', 'Custard with berries')]),
+  ] },
+  EK_GIG: { services: [
+    service('Colazione', 'Breakfast', [fixed('ant', 'Frutta fresca e yogurt', 'Fresh fruit and yogurt'),
+      choice('mainC', [opt('p1', 'Omelette al formaggio con patate, spinaci e funghi', 'Cheese omelette with potatoes, spinach and mushrooms', ['halal', 'veg', 'gf', 'hindu']),
+        opt('p2', 'Crêpe con crema pasticcera, frutti di bosco, uvetta, anacardi e pistacchi', 'Crêpe with custard, berries, raisins, cashews and pistachios', ['halal', 'veg', 'hindu', 'child'])]),
+      fixed('pane', 'Croissant', 'Croissant')]),
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata asiatica', 'Asian salad'),
+      choice('mainC', [opt('p1', 'Manzo brasato con pomodori, riso basmati, patate e peperoni', 'Braised beef with tomatoes, basmati rice, potatoes and peppers', ['halal', 'gf', 'lf']),
+        opt('p2', 'Pollo barbecue con salsa verde, patate, zucchine e carote', 'Barbecue chicken with salsa verde, potatoes, courgettes and carrots', ['halal', 'gf', 'lf', 'hindu', 'child'])]),
+      fixed('dolce', 'Torta al latte con kunafe al pistacchio', 'Milk cake with pistachio kunafa')]),
+    service('Spuntini', 'Snacks', [choice('spuntC', [opt('p1', 'Pizza Margherita', 'Margherita pizza', ['halal', 'veg', 'hindu', 'child']),
+      opt('p2', 'Panino al pollo speziato', 'Spiced chicken sandwich', ['halal', 'hindu'])])]),
+  ] },
+  EK_ORD: { services: [
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata asiatica', 'Asian salad'),
+      choice('mainC', [opt('p1', 'Pollo al cocco e coriandolo, riso gelsomino e fagiolini', 'Coconut and coriander chicken, jasmine rice and green beans', ['halal', 'gf', 'lf', 'hindu']),
+        opt('p2', 'Kofta di verdure in salsa di pomodoro e riso biryani', 'Vegetable kofta in tomato sauce and biryani rice', ['halal', 'veg', 'gf', 'hindu'])]),
+      fixed('dolce', 'Torta al latte di mango', 'Mango milk cake')]),
+    service('Spuntini', 'Snacks', [choice('spuntC', [opt('p1', 'Pizza Margherita', 'Margherita pizza', ['halal', 'veg', 'hindu', 'child']),
+      opt('p2', 'Panino al pollo speziato', 'Spiced chicken sandwich', ['halal', 'hindu'])])]),
+    service('Brunch', 'Brunch', [fixed('ant', 'Piatto freddo con hummus, anari e Red Leicester', 'Cold plate with hummus, anari and Red Leicester'),
+      choice('mainC', [opt('p1', 'Uttapam con sambar', 'Uttapam with sambar', ['halal', 'veg', 'vegan', 'gf', 'lf', 'hindu']),
+        opt('p2', 'Omelette al formaggio con salsiccia di pollo e patate', 'Cheese omelette with chicken sausage and potatoes', ['halal', 'gf', 'hindu'])]),
+      fixed('dolce', 'Frutta fresca', 'Fresh fruit'), fixed('pane', 'Croissant', 'Croissant')]),
+  ] },
+  EK_DXB_OUT: { services: [
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata di pasta con peperoni, carote e provolone', 'Pasta salad with peppers, carrots and provolone'),
+      choice('mainC', [opt('p1', 'Pollo arrosto con salsa ai peperoni e pilaf', 'Roast chicken with pepper sauce and pilaf', ['halal', 'gf', 'hindu']),
+        opt('p2', 'Ragù di manzo, fagioli, spinaci e polenta', 'Beef ragù, beans, spinach and polenta', ['halal', 'gf', 'lf'])]),
+      fixed('dolce', 'Delizia Sticky Toffee', 'Sticky toffee delight')]),
+    service('Prima di atterrare', 'Before landing', [fixed('stuzz', 'Stuzzichino con selezione di drink', 'Light bite with a selection of drinks')]),
+  ] },
+  EK_DXB_IN: { services: [
+    service('Dopo il decollo', 'After take-off', [fixed('pastic', 'Brioche all’albicocca e toast con uovo e cheddar', 'Apricot brioche and egg & cheddar toast'), fixed('bev', 'Bevande dal bar', 'Drinks from the bar')]),
+    service('Pranzo', 'Lunch', [fixed('ant', 'Insalata di orzo, peperoni e lattuga', 'Barley, pepper and lettuce salad'),
+      choice('mainC', [opt('p1', 'Pollo kabsa con spezie mediorientali, riso, anacardi e pistacchi', 'Chicken kabsa with Middle Eastern spices, rice, cashews and pistachios', ['halal', 'gf', 'lf', 'hindu']),
+        opt('p2', 'Costine di manzo brasate, gnocchi al burro, carote e piselli', 'Braised beef short ribs, butter gnocchi, carrots and peas', ['halal'])],
+        L('Disponibile su richiesta un’opzione vegetariana.', 'A vegetarian option is available on request.')),
+      fixed('dolce', 'Torta al cioccolato al latte', 'Milk chocolate cake')]),
+  ] },
+};
+
+// Dubai - Boston (EK 237): colazione, pranzo e spuntini leggeri, ognuno attivabile o disattivabile nella scelta servizi
+MENUS.EK_BOS = { services: [
+  service('Colazione', 'Breakfast', [fixed('ant', 'Frutta fresca e yogurt', 'Fresh fruit and yogurt'),
+    choice('mainC', [
+      opt('p1', 'Omelette al formaggio con salsiccia di pollo fritta in padella, dadolata di patate e funghi saltati con concassé di pomodoro', 'Cheese omelette with pan-fried chicken sausage, diced potatoes and sautéed mushrooms with tomato concassé', ['halal', 'gf', 'hindu']),
+      opt('p2', 'Uttapam, frittelle di riso servite con sambar e Kanchipuram idlis', 'Uttapam rice pancakes served with sambar and Kanchipuram idlis', ['halal', 'veg', 'vegan', 'gf', 'lf', 'hindu'])]),
+    fixed('pane', 'Croissant con burro e marmellata', 'Croissant with butter and jam'),
+    fixed('bev', 'Selezione di succhi, tè e caffè', 'Selection of juices, tea and coffee')]),
+  service('Pranzo', 'Lunch', [fixed('ant', 'Insalata asiatica con salsa di soia e peperoncino', 'Asian salad with soy and chilli dressing'),
+    choice('mainC', [
+      opt('p1', 'Pollo al cocco e coriandolo, con riso al gelsomino al vapore e fagiolini', 'Coconut and coriander chicken, with steamed jasmine rice and green beans', ['halal', 'gf', 'lf', 'hindu']),
+      opt('p2', 'Kofta di verdure con salsa di pomodoro cremosa e riso biryani con anacardi fritti', 'Vegetable kofta with creamy tomato sauce and biryani rice with fried cashews', ['halal', 'veg', 'gf', 'hindu'])]),
+    fixed('dolce', 'Torta al latte di mango e cioccolato', 'Mango milk cake and chocolate'),
+    fixed('bev', 'Selezione di vini, birre, liquori, succhi e bevande analcoliche, per concludere con una tazza di tè o caffè', 'Selection of wines, beers, spirits, juices and soft drinks, finishing with a cup of tea or coffee')]),
+  service('Spuntini leggeri', 'Light snacks', [
+    choice('spuntC', [
+      opt('p1', 'Pizza Margherita', 'Margherita pizza', ['halal', 'veg', 'hindu', 'child']),
+      opt('p2', 'Panino tostato con pollo speziato all’araba e salsa all’aglio', 'Toasted sandwich with Arabic-spiced chicken and garlic sauce', ['halal', 'hindu'])]),
+    fixed('bev', 'Servito con una selezione di vini, birre, liquori, succhi, bevande analcoliche, tè e caffè', 'Served with a selection of wines, beers, spirits, juices, soft drinks, tea and coffee')]),
+] };
+
+// Dubai - Adelaide: stessa tratta lunga verso l'Australia, usa il menu Emirates di Sydney
+MENUS.EK_ADL = MENUS.EK_SYD;
+
+/* ---------- logica menu ---------- */
+function getOptions(course, flags) {
+  const list = course.options.map(o => ({ ...o, compatible: flags.every(f => o.ok.includes(f)) }));
+  if (flags.length && !list.some(o => o.compatible)) {
+    const codes = flags.map(f => DIET_MAP[f].iata).join(' · ');
+    list.push({ special: true, compatible: true, ok: ALL, tag: L('Pasto speciale · ' + codes, 'Special meal · ' + codes),
+      name: L('Alternativa certificata', 'Certified alternative'),
+      courses: [[LBL.note, L('Preparata dal catering secondo il tuo profilo alimentare, senza contaminazioni crociate.', 'Prepared by the caterer for your dietary profile, with no cross-contamination.')]] });
+  }
+  return list;
+}
+/* Portate incluse (fixed): compatibilità stimata dagli ingredienti nel testo italiano.
+   Regola: [ingredienti, profili per cui la portata NON è adatta]. Baby Meal e Kosher
+   richiedono sempre un pasto certificato a parte. Le bevande non vengono filtrate. */
+const FIXED_RULES = [
+  [/salame|maiale|porchetta/i, ['halal', 'veg', 'vegan', 'hindu', 'lowsalt']],
+  [/roastbeef|manzo/i, ['halal', 'veg', 'vegan', 'hindu']],
+  [/pollo|tacchino|agnello|totano|pesce/i, ['veg', 'vegan']],
+  [/uov|omelette|miele/i, ['vegan']],
+  [/\bpane\b|panino|cornetto|croissant|focaccia|pizza|calzone|biscott|\btorta\b|tiramis|crumble|brioche|toast|barrett|ciambellone|orzo|\bpasta\b|noodle|lievito|\bpav\b|crêpe|kunafe|toffee/i, ['gf']],
+  [/gelato|yogurt|formaggio|mozzarella|emmental|feta|burro|crema|panna|tiramis|cheddar|provolone|\blatte\b|mousse|anari|leicester|cornetto|croissant|brioche|ciambellone|toffee/i, ['lf', 'vegan']],
+  [/gelato|tiramis|\btorta\b|mousse|crema pasticcera|ciambellone|biscott|brioche|cornetto|croissant|marmellata|kunafe|toffee|lievito dolce/i, ['diabetic']],
+  [/salame|olive|noodle istantanei|cetrioli marinati/i, ['lowsalt']],
+];
+const ALWAYS_SPECIAL = ['baby', 'kosher'];
+const fixedOk = (c, flags) => c.label === LBL.bev || c.label === LBL.bevInc ||
+  flags.every(f => !ALWAYS_SPECIAL.includes(f) && !FIXED_RULES.some(([re, no]) => no.includes(f) && re.test(c.text.it)));
+const iataCodes = flags => flags.map(f => DIET_MAP[f].iata).join(' · ');
+// skipped = indici dei servizi a cui il passeggero rinuncia (No Meal per servizio)
+const choiceKeys = (menu, skipped = []) => { const k = []; menu.services.forEach((s, si) => { if (skipped.includes(si)) return; s.courses.forEach((c, ci) => { if (c.type === 'choice') k.push(`${si}-${ci}`); }); }); return k; };
+/* Stima illustrativa del cibo evitato per servizio non richiesto (grammi) */
+function serviceSaving(s) {
+  const t = s.title.it.toLowerCase();
+  if (/spuntin/.test(t)) return 120;
+  if (/bevande/.test(t)) return 60;
+  if (/prima di atterrare/.test(t)) return 100;
+  if (/^colazione|dopo il decollo/.test(t)) return 250;
+  return 350;
+}
+function serviceIcon(s) {
+  const t = s.title.it.toLowerCase();
+  if (/spuntin|atterrare/.test(t)) return 'package';
+  if (/bevande/.test(t)) return 'wine';
+  if (/^colazione|brunch|dopo il decollo/.test(t)) return 'coffee';
+  if (/cena/.test(t)) return 'moon';
+  return 'utensils';
+}
+const fmtKg = (g, lang) => (g * 2.5 / 1000).toFixed(1).replace('.', lang === 'it' ? ',' : '.');
+function buildSummary(menu, selections, adds, flags, drinks, skipped = [], noMeal = false) {
+  const off = si => noMeal || skipped.includes(si);
+  return {
+    noMeal,
+    saved: menu.services.reduce((g, s, si) => g + (off(si) ? serviceSaving(s) : 0), 0),
+    services: menu.services.map((s, si) => off(si) ? { title: s.title, skipped: true, chosen: [], included: [] } : ({
+      title: s.title,
+      chosen: s.courses.map((c, ci) => {
+        const key = `${si}-${ci}`;
+        if (c.type === 'choice') { const o = getOptions(c, flags)[selections[key]]; return o ? { tag: o.tag, name: o.name, courses: o.courses, kind: 'choice' } : null; }
+        if (c.type === 'add' && adds[key]) return { tag: c.item.tag, name: c.item.name, price: c.item.price, kind: 'add' };
+        return null;
+      }).filter(Boolean),
+      // le portate non adatte diventano un'unica "alternativa certificata"
+      included: (() => {
+        const fx = s.courses.filter(c => c.type === 'fixed');
+        const ok = fx.filter(c => fixedOk(c, flags)).map(c => c.text);
+        return ok.length < fx.length ? ok.concat(L('Alternativa certificata · ' + iataCodes(flags), 'Certified alternative · ' + iataCodes(flags))) : ok;
+      })(),
+    })),
+    drinks: noMeal ? [] : (drinks || []),
+    total: menu.services.reduce((sum, s, si) => sum + (off(si) ? 0 : s.courses.reduce((a, c, ci) => a + (c.type === 'add' && adds[`${si}-${ci}`] && c.item.price ? c.item.price : 0), 0)), 0),
+  };
+}
+const demoSelections = menu => Object.fromEntries(choiceKeys(menu).map(k => [k, 0]));
+
+const EMOJI = [[/kofta/i, '🧆'], [/omelette|uova/i, '🍳'], [/pollo|kabsa/i, '🍗'], [/lasagna/i, '🍝'], [/ravioli/i, '🥟'], [/pizza/i, '🍕'], [/crêpe/i, '🥞'],
+  [/paella/i, '🥘'], [/manzo|ragù|costine/i, '🥩'], [/pad thai|gamberi/i, '🍤'], [/uttapam/i, '🫓'], [/yakisoba|dory/i, '🍜'], [/maiale/i, '🍱'],
+  [/onigiri/i, '🍙'], [/panino/i, '🥪'], [/moët/i, '🥂'], [/agnello/i, '🍢'], [/alternativa/i, '✨']];
+const emojiFor = s => (EMOJI.find(([r]) => r.test(s)) || [0, '🍽️'])[1];
+
+/* =========================================================
+   UI PRIMITIVE
+   ========================================================= */
+function AirlineLogo({ airline, size = 40 }) {
+  if (airline.logoUrl) return <img src={airline.logoUrl} alt={airline.name} style={{ height: size }} className="object-contain" />;
+  return (
+    <span className="inline-flex items-center justify-center rounded-full shrink-0 font-display font-extrabold"
+      style={{ width: size, height: size, background: airline.logoBg, color: airline.logoInk, fontSize: size * (airline.initials.length > 2 ? .3 : .38),
+        boxShadow: 'inset 0 1px 0 rgba(255,255,255,.35), 0 6px 14px -8px rgba(0,0,0,.5)', letterSpacing: '.02em' }}>{airline.initials}</span>
+  );
+}
+/* Bandiere in SVG (le emoji bandiera non vengono mostrate su Windows) */
+function Flag({ lang }) {
+  if (lang === 'it') return <span className="inline-flex w-[22px] h-[15px] rounded-[3px] overflow-hidden ring-1 ring-black/10 shrink-0"><span className="flex-1 bg-[#169b62]" /><span className="flex-1 bg-white" /><span className="flex-1 bg-[#d6293b]" /></span>;
+  return (
+    <svg width="22" height="15" viewBox="0 0 60 40" className="rounded-[3px] ring-1 ring-black/10 shrink-0" preserveAspectRatio="none">
+      <rect width="60" height="40" fill="#012169" />
+      <path d="M0 0 60 40M60 0 0 40" stroke="#fff" strokeWidth="8" /><path d="M0 0 60 40M60 0 0 40" stroke="#C8102E" strokeWidth="3" />
+      <path d="M30 0v40M0 20h60" stroke="#fff" strokeWidth="12" /><path d="M30 0v40M0 20h60" stroke="#C8102E" strokeWidth="7" />
+    </svg>
+  );
+}
+function BackLink({ children, onClick }) {
+  return <button onClick={onClick} className="flex items-center gap-2 text-[15px] font-semibold text-[var(--muted)] mb-5 active:opacity-60"><Icon name="arrowLeft" size={18} />{children}</button>;
+}
+function Eyebrow({ children, color = 'var(--blue)' }) {
+  return <div className="text-[12.5px] font-bold tracking-[.16em] uppercase mb-3" style={{ color }}>{children}</div>;
+}
+function NavyButton({ children, onClick, disabled, loading, icon = 'arrowRight', className = '' }) {
+  return (
+    <button onClick={onClick} disabled={disabled || loading} className={'btn-navy w-full h-[62px] rounded-full font-display font-bold text-[18px] flex items-center justify-center gap-3 ' + className}>
+      {loading && <span className="w-5 h-5 rounded-full border-2 border-white border-t-transparent spin" />}
+      {children}{!loading && icon && <Icon name={icon} size={20} />}
+    </button>
+  );
+}
+function IconTile({ name, size = 56, color = 'var(--blue)' }) {
+  return <span className="tile rounded-[18px] flex items-center justify-center shrink-0" style={{ width: size, height: size, color }}><Icon name={name} size={size * .42} /></span>;
+}
+function Thumb({ text, size = 58 }) {
+  return <span className="rounded-[16px] flex items-center justify-center shrink-0" style={{ width: size, height: size, fontSize: size * .5,
+    background: 'linear-gradient(140deg,#e8f4fd,#b7dcf6)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.9), 0 8px 16px -10px rgba(10,47,79,.4)' }}>{emojiFor(text)}</span>;
+}
+function BoxArt({ airline, width = 200 }) {
+  const { t } = useI18n(); const c = airline.color;
+  return (
+    <svg width={width} viewBox="0 0 220 150" style={{ filter: 'drop-shadow(0 16px 20px rgba(10,47,79,.25))' }}>
+      <ellipse cx="110" cy="138" rx="84" ry="7" fill="rgba(10,47,79,.12)" />
+      <rect x="28" y="44" width="164" height="88" rx="18" fill="#eef5fb" stroke="rgba(10,47,79,.08)" />
+      <rect x="20" y="26" width="180" height="30" rx="14" fill={c} /><rect x="20" y="26" width="180" height="10" rx="5" fill="rgba(255,255,255,.2)" />
+      <text x="110" y="47" textAnchor="middle" fontSize="13" fontWeight="800" fill="#fff" fontFamily="Manrope">{airline.name}</text>
+      <rect x="28" y="90" width="164" height="5" fill={c} opacity=".85" />
+      <text x="48" y="80" fontSize="8.5" fontWeight="700" fill="#6b8299" fontFamily="DM Sans" letterSpacing="1">{t('boxTag')}</text>
+      <text x="48" y="118" fontSize="12" fontWeight="800" fill="#0a2f4f" fontFamily="Manrope">InEat.</text>
+      <circle cx="170" cy="112" r="10" fill="none" stroke={c} strokeWidth="2" />
+      <path d="M166 108a6 6 0 0 1 0 8M170 106a9 9 0 0 1 0 12" stroke={c} strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M104 117c6-1 10-6 10-12-6 0-10 4-10 12Z" fill="#3ba3e6" />
+    </svg>
+  );
+}
+
+/* =========================================================
+   CHROME DEL TELEFONO: status bar, Dynamic Island, header, nav
+   ========================================================= */
+function StatusBar() {
+  return (
+    <div className="h-[54px] px-[34px] pt-[18px] flex items-start justify-between text-[16px] font-semibold text-[var(--navy)]">
+      <span className="w-[84px] text-center font-display">9:41</span>
+      <div className="flex items-center gap-[6px] pt-[3px] w-[84px] justify-center">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1" /><rect x="5" y="5.5" width="3" height="6.5" rx="1" /><rect x="10" y="3" width="3" height="9" rx="1" /><rect x="15" y="0" width="3" height="12" rx="1" /></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.3c2.3 0 4.4.9 6 2.4l1.1-1.2C13.2 1.6 10.7.6 8 .6S2.8 1.6.9 3.5L2 4.7c1.6-1.5 3.7-2.4 6-2.4Zm0 3.4c1.4 0 2.6.5 3.6 1.4l1.1-1.2C11.5 4.7 9.8 4 8 4s-3.5.7-4.7 1.9l1.1 1.2c1-.9 2.2-1.4 3.6-1.4Zm0 3.4c-.6 0-1.2.2-1.6.6L8 11.4l1.6-1.7c-.4-.4-1-.6-1.6-.6Z" /></svg>
+        <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" strokeOpacity=".45" /><rect x="2" y="2" width="18" height="9" rx="2.5" fill="currentColor" /><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="currentColor" fillOpacity=".45" /></svg>
+      </div>
+    </div>
+  );
+}
+function DynamicIsland({ nfc }) {
+  const { t } = useI18n();
+  const txt = { ready: t('islReady'), reading: t('islReading'), done: 'InEat Box ✓' }[nfc];
+  return (
+    <div className={'island ' + (nfc ? 'expanded' : '')}>
+      {nfc && <span className="fade-in flex items-center gap-2 text-[13px] font-semibold text-white whitespace-nowrap">
+        <span className="w-7 h-7 rounded-full flex items-center justify-center bg-[#3ba3e6]/35 text-[#8fd2ff]"><Icon name={nfc === 'done' ? 'check' : 'audio'} size={14} stroke={2.4} /></span>{txt}
+      </span>}
+      <span className="cam" />
+    </div>
+  );
+}
+/* HEADER MINIMALISTA: Brand a sinistra · selettore lingua a destra (nessun selettore compagnia) */
+function Header({ lang, setLang }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(null); // 'lang' | null
+  const toggle = k => setOpen(open === k ? null : k);
+  return (
+    <div className="absolute top-0 inset-x-0 z-40 glass-header">
+      <StatusBar />
+      <div className="h-[78px] pl-6 pr-5 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* Logo ufficiale InEat (logo-ineat.png) su sfondo navy */}
+          <span className="h-[50px] px-4 rounded-[16px] flex items-center shrink-0" style={{ background: '#0E2F55', boxShadow: '0 10px 20px -10px rgba(10,47,79,.8), inset 0 1px 0 rgba(255,255,255,.15)' }}>
+            <img src="logo-ineat.png" alt="InEat" draggable={false} className="h-[32px] w-auto" />
+          </span>
+        </div>
+        <div className="relative flex items-center gap-2">
+          <button onClick={() => toggle('lang')} aria-label={t('language')}
+            className={'glass-pill h-[44px] px-3.5 rounded-full flex items-center gap-2 text-[14px] font-bold transition ' + (open === 'lang' ? 'ring-2 ring-[var(--azure)]/40' : '')}>
+            <Flag lang={lang} />{lang.toUpperCase()}<Icon name="chevronDown" size={15} className={'transition ' + (open === 'lang' ? 'rotate-180' : '')} />
+          </button>
+          {open === 'lang' && (
+            <div className="drop absolute right-0 top-[52px] w-[190px] glass-menu rounded-[20px] p-1.5 z-50">
+              {[['it', 'Italiano'], ['en', 'English']].map(([k, n]) => (
+                <button key={k} onClick={() => { setLang(k); setOpen(null); }}
+                  className={'w-full h-12 px-3 rounded-[14px] flex items-center gap-3 text-[15px] font-semibold ' + (lang === k ? 'bg-[var(--sky)]' : 'hover:bg-white/60')}>
+                  <Flag lang={k} /><span className="flex-1 text-left">{n}</span><span className="text-[12px] text-[var(--muted)]">{k.toUpperCase()}</span>
+                  {lang === k && <Icon name="check" size={15} className="text-[var(--blue)]" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {open && <div className="fixed inset-0 -z-10" onClick={() => setOpen(null)} />}
+    </div>
+  );
+}
+function BottomNav({ tab, setTab }) {
+  const { t } = useI18n();
+  const TABS = [{ id: 'book', label: t('navBook'), icon: 'ticket' }, { id: 'flight', label: t('navFlight'), icon: 'plane' }, { id: 'culture', label: t('navCulture'), icon: 'compass' }];
+  return (
+    <>
+      <div className="absolute bottom-[26px] inset-x-[20px] z-40 glass-nav rounded-full h-[76px] flex p-1.5">
+        {TABS.map(tb => {
+          const on = tb.id === tab;
+          return (
+            <button key={tb.id} onClick={() => setTab(tb.id)}
+              className={'flex-1 rounded-full flex flex-col items-center justify-center gap-1 text-[13px] font-semibold transition-all duration-300 ' + (on ? 'text-[var(--blue)] bg-white/70 shadow-[0_6px_16px_-8px_rgba(10,47,79,.4)]' : 'text-[#7d93a9]')}>
+              <Icon name={tb.icon} size={23} stroke={on ? 2.2 : 1.8} />{tb.label}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/* =========================================================
+   1. ACCESSO / RICERCA VOLO
+   ========================================================= */
+function AirlineSelect({ value, onChange }) {
+  const { t, tx } = useI18n();
+  const [open, setOpen] = useState(false);
+  const a = AIRLINES[value];
+  return (
+    <div className="relative">
+      <button onClick={() => setOpen(!open)}
+        className={'w-full h-[72px] rounded-[20px] px-4 flex items-center gap-3.5 text-left transition border bg-white/60 ' + (open ? 'border-[var(--azure)] shadow-[0_0_0_4px_rgba(59,163,230,.18)]' : 'border-white/80 shadow-[0_12px_28px_-18px_rgba(10,47,79,.45)]')}>
+        <AirlineLogo airline={a} size={44} />
+        <span className="flex-1 min-w-0"><span className="block text-[18px] font-semibold leading-tight">{a.name}</span>
+          <span className="block text-[12.5px] text-[var(--muted)]">{tx(a.hub)} · {t('flights')} {a.prefix}</span></span>
+        <Icon name="chevronDown" size={20} className={'transition ' + (open ? 'rotate-180' : '')} />
+      </button>
+      {open && (
+        <div className="drop absolute left-0 right-0 top-[80px] z-30 glass-menu rounded-[22px] p-2">
+          {Object.values(AIRLINES).map(x => (
+            <button key={x.id} onClick={() => { onChange(x.id); setOpen(false); }}
+              className={'w-full flex items-center gap-3.5 px-3 h-[64px] rounded-[16px] text-left transition ' + (x.id === value ? 'bg-[var(--sky)]' : 'hover:bg-white/60')}>
+              <AirlineLogo airline={x} size={40} />
+              <span className="flex-1"><span className="block text-[16px] font-semibold">{x.name}</span><span className="block text-[12px] text-[var(--muted)]">{tx(x.hub)}</span></span>
+              {x.id === value && <span className="w-6 h-6 rounded-full bg-[var(--navy)] text-white flex items-center justify-center"><Icon name="check" size={14} stroke={3} /></span>}
+            </button>
+          ))}
+          <div className="px-3 pt-2 pb-1 text-[11.5px] text-[#8ea3b8]">{t('moreAirlines')}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+function SearchScreen({ airlineId, setAirline, surname, setSurname, codeInput, setCodeInput, onSearch }) {
+  const { t } = useI18n();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [shakeKey, setShakeKey] = useState(0);
+  const a = AIRLINES[airlineId];
+  const demoCodes = Object.keys(flightDatabase).filter(c => c.startsWith(a.prefix));
+  const go = () => {
+    const res = lookupFlight(airlineId, codeInput);
+    if (res.error) { setError(res.error); setShakeKey(k => k + 1); return; }
+    setError(null); setLoading(true);
+    setTimeout(() => { setLoading(false); onSearch(res.flight); }, 1000);
+  };
+  return (
+    <div className="enter">
+      <h1 className="font-display font-extrabold text-[50px] leading-[1.03] tracking-[-0.04em]">{t('heroA')}<br />{t('heroB')} <span className="text-[var(--blue)] italic font-medium" style={{ fontFamily: 'DM Sans' }}>{t('heroC')}</span></h1>
+      <p className="mt-4 text-[18px] leading-snug text-[var(--muted)]">{t('heroSub')}</p>
+
+      <div className="glass mt-7 p-7 relative z-20">
+        <div className="flex items-start justify-between gap-3">
+          <div><h2 className="font-display font-bold text-[26px] leading-[1.15]">{t('findTitle')}</h2><p className="text-[15px] text-[var(--muted)] mt-2">{t('findSub')}</p></div>
+          <IconTile name="ticket" size={60} />
+        </div>
+        <div className="mt-7 space-y-6">
+          <div><label className="block text-[15px] font-bold mb-2.5">{t('airline')}</label>
+            <AirlineSelect value={airlineId} onChange={id => { setAirline(id); setError(null); }} /></div>
+          <div><label className="block text-[15px] font-bold mb-2.5">{t('surname')}</label>
+            <input className="inp" placeholder={t('surnamePh')} value={surname} onChange={e => setSurname(e.target.value)} /></div>
+          <div key={shakeKey} className={shakeKey ? 'shake' : ''}>
+            <label className="block text-[15px] font-bold mb-2.5">{t('code')}</label>
+            <input className={'inp uppercase tracking-wide ' + (error ? '!border-[#e0565b]' : '')} placeholder={`${t('eg')} ${a.example}`} value={codeInput}
+              onChange={e => { setCodeInput(e.target.value.toUpperCase()); setError(null); }} onKeyDown={e => e.key === 'Enter' && go()} />
+            {error && <p className="mt-2.5 text-[14px] text-[#c4434a] flex items-start gap-2 fade-in"><Icon name="alert" size={16} className="mt-0.5 shrink-0" />{t(error[0], error[1])}</p>}
+            <div className="mt-3 text-[11px] font-bold tracking-[.12em] uppercase text-[#8ea3b8]">{t('demoCodes')}</div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {demoCodes.map(c => (
+                <button key={c} onClick={() => { setCodeInput(c); setError(null); }}
+                  className={'text-[12px] font-semibold px-2.5 py-1 rounded-full border transition ' + (normalizeCode(codeInput) === c ? 'bg-[var(--navy)] text-white border-transparent' : 'bg-white/50 border-white/80 text-[var(--muted)]')}>{c}</button>
+              ))}
+            </div>
+          </div>
+          <NavyButton onClick={go} loading={loading}>{loading ? t('searching') : t('search')}</NavyButton>
+          <p className="text-center text-[14px] text-[var(--muted)] flex items-center justify-center gap-2"><Icon name="lock" size={14} className="text-[var(--blue)]" />{t('safe')}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   2. DASHBOARD VOLO
+   ========================================================= */
+/* Icona al tratto della città di arrivo (monocromatica, eredita il colore) */
+const CITY_ICON_KEY = { 'new york': 'ny', 'newark (new york)': 'ny', 'rio de janeiro': 'rio', 'chicago': 'chi', 'toronto': 'yyz', 'bangkok': 'bkk',
+  'tokyo': 'tyo', 'roma': 'rom', 'dubai': 'dxb', 'sydney': 'syd', 'atene': 'ath', 'boston': 'bos' };
+function CityIcon({ city }) {
+  const k = CITY_ICON_KEY[(city || '').toLowerCase()] || 'city';
+  const arches = (y, h, n) => Array.from({ length: n }, (_, i) => { const x = 10 + i * (44 / (n - 1)) - 2.5; return `M${x} ${y} v-${h - 2.5} a2.5 2.5 0 0 1 5 0 v${h - 2.5}`; }).join(' ');
+  const P = {
+    // Statua della Libertà
+    ny: <><path d="M22 62h20M24 62V52h16v10M26.5 52v-4h11v4" /><path d="M27.5 48 28.5 31q3.5-4 7 0l1 17Z" /><circle cx="32" cy="25" r="3.5" />
+      <path d="m27.5 21.5-2.5-3M30.5 20.5 30 17M33.5 20.5l.5-3.5M36.5 21.5l2.5-3" /><path d="m35 30 5-16" /><path d="M38.5 14h3M40 13.5q-2-3 0-6.5 2 3.5 0 6.5" /><path d="m28.5 33-3.5 6 3 1.5" /></>,
+    // Cristo Redentore sul Corcovado
+    rio: <><path d="M4 62q12-20 24-17 4-1 8 0 12-3 24 17" /><circle cx="32" cy="13" r="2.8" /><path d="M13 20h38" /><path d="M29.5 17h5l1.2 24h-7.4Z" /><path d="M28.5 41h7v4h-7Z" /></>,
+    // Skyline con la Willis Tower
+    chi: <><path d="M4 62h56" /><path d="M8 62V36h7v26M16 62V26h7v36M26 62V14h4V7h2v7h3v6h2v42M40 62V28h8v34M49 62V40h7v22" /><path d="M19 32h1M19 38h1M43 34h2M43 42h2" /></>,
+    // CN Tower
+    yyz: <><path d="M10 62h44" /><path d="M32 3v15" /><path d="M28.5 18h7v4h-7Z" /><path d="M24 27h16l-2.5 4h-11Z" /><path d="M29.5 31 28 62M34.5 31 36 62M29.5 22v5M34.5 22v5" /><path d="M13 62V49h6v13M45 62V45h6v17" /></>,
+    // Prang di un tempio thai (Wat Arun)
+    bkk: <><path d="M14 62h36" /><path d="M18 62v-7h28v7M21 55v-7h22v7M24 48v-7h16v7M27 41v-8h10v8" /><path d="M28.5 33Q31 22 32 5q1 17 3.5 28Z" /><path d="M30 41v-4M34 41v-4" /></>,
+    // Tokyo Tower
+    tyo: <><path d="M10 62h44" /><path d="M17 62 30 12M47 62 34 12" /><path d="M23 40h18M26.5 27h11" /><path d="M32 12V2" /><path d="m21 50 21-10M43 50 22 40M25 35l13-8M39 35l-13-8" /></>,
+    // Colosseo
+    rom: <><path d="M5 58V30q27-10 54 0v28Z" /><path d="M5 39.5q27-8 54 0M5 49q27-6 54 0" /><path d={arches(58, 7, 7)} /><path d={arches(48.5, 6, 7)} /></>,
+    // Burj Khalifa
+    dxb: <><path d="M8 62h48" /><path d="M25 62 27.5 46h2V30h1.2V16L32 3l1.3 13v14h1.2v16h2L39 62" /><path d="M11 62V48h6v14M47 62V44h6v18" /></>,
+    // Opera House
+    syd: <><path d="M4 50h56M9 55h46" /><path d="M9 50q5-21 17-11M19 50q7-27 19-11M31 50q9-28 21-11" /><path d="M10 60h10M27 60h12M45 60h9" /></>,
+    // Barca a vela nel porto di Boston, campanile storico e skyline
+    bos: <><path d="M4 56h56M10 60h12M28 60h14M48 60h8" /><path d="M8 56V41l3-9 3 9v15M11 32v-4" /><path d="M46 56V36h6v20M53 56V28h5v28" />
+      <path d="M31 12v36" /><path d="M32.5 15 45 44H32.5Z" /><path d="M29.5 20 19 44h10.5Z" /><path d="M18 48h28l-4 5H22Z" /></>,
+    // Partenone (Atene)
+    ath: <><path d="M10 62h44M12 58h40M14 26h36L32 16Z" /><path d="M14 26h36v4H14Z" /><path d="M17 30v28M24 30v28M31 30v28M38 30v28M45 30v28" /></>,
+    // Skyline generico + sole
+    city: <><path d="M4 62h56" /><circle cx="46" cy="16" r="6" /><path d="M8 62V40h9v22M19 62V30h8v32M29 62V36h9v26M40 62V44h7v18M49 62V34h7v28" /></>,
+  };
+  return <svg viewBox="0 0 64 64" className="h-full w-full" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[k]}</svg>;
+}
+function InfoCard({ icon, title, text }) {
+  return <div className="glass !rounded-[26px] p-5 flex gap-4 items-start"><IconTile name={icon} size={54} />
+    <div><div className="font-display font-bold text-[18px]">{title}</div><p className="text-[15px] text-[var(--muted)] leading-snug mt-1">{text}</p></div></div>;
+}
+function DashboardScreen({ flight, surname, locked, setLocked, booking, onBook, onBack }) {
+  const { t, rt } = useI18n();
+  const a = AIRLINES[flight.airlineId];
+  const [now, setNow] = useState(Date.now());
+  const start = useRef(Date.now());
+  useEffect(() => { start.current = Date.now(); }, [locked]);
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
+  const left = (locked ? 22.6 : 48) * 3600e3 - (now - start.current);
+  const hours = Math.ceil(left / 3600e3);
+  const canBook = left > 24 * 3600e3;
+  return (
+    <div className="enter">
+      <BackLink onClick={onBack}>{t('backSearch')}</BackLink>
+      <h1 className="font-display font-extrabold text-[36px] tracking-[-0.035em] mb-5">{t('myFlight')}</h1>
+      <div className="rounded-[34px] p-7 text-white relative overflow-hidden" style={{ background: a.grad, boxShadow: '0 30px 50px -30px rgba(10,47,79,.8)' }}>
+        <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-white/10 blur-2xl" />
+        <div className="flex items-center gap-3 relative"><AirlineLogo airline={a} size={44} /><span className="text-[13.5px] font-bold tracking-[.16em] text-white/75 uppercase">{a.name} &nbsp;/&nbsp; {flight.code}</span></div>
+        {/* "Rotta" su una riga dedicata: stesso stile dell'intestazione, un po' più grande, più piccola delle città */}
+        <div className="mt-6 text-[16px] font-bold tracking-[.16em] text-white/75 uppercase relative">{t('route')}</div>
+        <h2 className="font-display font-extrabold text-[38px] leading-[1.08] mt-1.5 tracking-[-0.03em] relative">{rt(flight.route)}</h2>
+        <div className="mt-5 flex items-center gap-3 relative">
+          <span className="font-display font-bold text-[22px]">{flight.from.code}</span>
+          <div className="flex-1 flex items-center gap-1.5"><span className="flex-1 border-t-[1.5px] border-dashed border-white/40" /><Icon name="plane" size={18} style={{ transform: 'rotate(45deg)' }} /><span className="flex-1 border-t-[1.5px] border-dashed border-white/40" /></div>
+          <span className="font-display font-bold text-[22px]">{flight.to.code}</span>
+        </div>
+        {/* Pillole impilate a sinistra · icona della città di arrivo a destra, alta quanto le due pillole */}
+        <div className="flex items-center justify-between gap-4 mt-5 relative">
+          <div className="flex flex-col items-start gap-2.5 min-w-0">
+            {[t('passenger') + ' ' + (surname || 'Rossi'), flight.code + ' · Economy'].map(s => <span key={s} className="rounded-full px-4 py-2 text-[14px] font-semibold bg-white/15 border border-white/25 whitespace-nowrap">✦ {s}</span>)}
+          </div>
+          {/* l'icona prende l'altezza esatta della colonna di pillole: posizionata top-0 bottom-0, quadrata */}
+          <div className="absolute right-0 top-0 bottom-0 aspect-square rounded-[22px] bg-white/10 border border-white/20 p-2 flex items-center justify-center text-white/90" title={flight.to.city}>
+            <CityIcon city={flight.to.city} />
+          </div>
+        </div>
+        <div className="h-px bg-white/20 my-6" />
+        <div className="flex items-center gap-2 text-[13.5px] font-bold tracking-[.14em] text-white/80 uppercase">
+          <span className={'w-2.5 h-2.5 rounded-full ' + (canBook ? 'bg-[#8fe0b5]' : 'bg-[#f0a7a7]')} />{canBook ? t('open') : t('closed')}
+        </div>
+        <div className="font-display font-extrabold text-[38px] leading-[1.05] mt-3">{t('missing')}<br /><span style={{ color: a.hi }}>{hours} {t('hours')}</span></div>
+        <p className="text-[16px] text-white/75 mt-2 leading-snug">{canBook ? t('leftOpen') : t('leftClosed')}</p>
+        <button onClick={onBook} disabled={!canBook}
+          className="mt-6 w-full h-[62px] rounded-full font-display font-bold text-[18px] flex items-center justify-center gap-3 transition active:scale-[.98] disabled:!bg-white/15 disabled:!text-white/50"
+          style={{ background: a.btn, color: a.btnInk, boxShadow: '0 14px 28px -14px rgba(0,0,0,.5)' }}>
+          {canBook ? (booking ? t('editMeal') : a.id === 'ita' ? t('bookMeal') : t('chooseMenu')) : t('bookingClosed')}<Icon name={canBook ? 'arrowRight' : 'lock'} size={20} />
+        </button>
+      </div>
+      <div className="mt-6 glass !rounded-[26px] px-5 py-5 flex items-center gap-4">
+        <Icon name="sprout" size={28} className="text-[var(--ok)] shrink-0" /><p className="text-[16.5px] leading-snug font-medium">{t('wasteBanner')}</p>
+      </div>
+      {booking && (
+        <div className="mt-4 glass !rounded-[24px] p-5 flex items-center gap-4">
+          <span className="w-11 h-11 rounded-full bg-[var(--ok-soft)] text-[var(--ok)] flex items-center justify-center"><Icon name="check" size={22} stroke={2.6} /></span>
+          <div><div className="font-display font-bold text-[16px]">{t('booked')}</div><div className="text-[13.5px] text-[var(--muted)]">{t('bookedSub', { c: booking.code })}</div></div>
+        </div>
+      )}
+      <div className="mt-6 space-y-4">
+        <InfoCard icon="sprout" title={t('susT')} text={t('susD')} />
+        <InfoCard icon="clock" title={t('h24T')} text={t('h24D')} />
+        <InfoCard icon="heart" title={t('likeT')} text={t('likeD')} />
+      </div>
+      <button onClick={() => setLocked(!locked)} className="mt-5 w-full glass-soft rounded-[20px] px-5 py-4 flex items-center gap-3 text-left">
+        <span className="flex-1 text-[14px] text-[var(--muted)]">{t('demo24')}</span><span className={'tgl ' + (locked ? 'on' : '')} />
+      </button>
+    </div>
+  );
+}
+
+/* =========================================================
+   3. ESIGENZE ALIMENTARI
+   ========================================================= */
+function DietScreen({ flags, setFlags, onNext, onBack }) {
+  const { t, tx } = useI18n();
+  const toggle = id => setFlags(flags.includes(id) ? flags.filter(f => f !== id) : [...flags, id]);
+  return (
+    <div className="enter">
+      <BackLink onClick={onBack}>{t('backFlight')}</BackLink>
+      <Eyebrow>{t('dietEyebrow')}</Eyebrow>
+      <h1 className="font-display font-extrabold text-[44px] leading-[1.05] tracking-[-0.04em]">{t('dietTitle')}<span className="text-[var(--azure)]">?</span></h1>
+      <p className="mt-4 text-[17px] text-[var(--muted)] leading-snug">{t('dietSub')}</p>
+      <div className="mt-7 space-y-4">
+        {DIETS.map(g => (
+          <div key={g.group.it} className="glass p-6">
+            <div className="flex items-center gap-4 mb-5"><IconTile name={g.icon} size={50} /><span className="font-display font-bold text-[21px]">{tx(g.group)}</span></div>
+            <div className="space-y-1">
+              {g.items.map(d => {
+                const on = flags.includes(d.id);
+                return (
+                  <button key={d.id} onClick={() => toggle(d.id)} className="w-full flex items-center gap-3 py-2.5 text-left">
+                    <span className="flex-1"><span className="block text-[16px] font-semibold">{tx(d.label)}</span><span className="block text-[11px] tracking-wider text-[#8ea3b8]">{d.iata}</span></span>
+                    <span className={'tgl ' + (on ? 'on' : '')} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-7 space-y-3">
+        <NavyButton onClick={onNext}>{t('toMenu')}{flags.length ? ` · ${flags.length}` : ''}</NavyButton>
+        {!flags.length && <p className="text-center text-[14px] text-[var(--muted)]">{t('noNeeds')}</p>}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   3b. CONFIGURAZIONE SERVIZI & OPZIONE "NO MEAL" (Zero Waste)
+   ========================================================= */
+function MealServiceSelection({ flight, skipped, setSkipped, noMeal, setNoMeal, onNext, onBack }) {
+  const { lang, t, tx, rt } = useI18n();
+  const menu = MENUS[flight.menu];
+  const services = menu.services;
+  const isOff = si => noMeal || skipped.includes(si);
+  const activeCount = services.filter((s, si) => !isOff(si)).length;
+  const saved = services.reduce((g, s, si) => g + (isOff(si) ? serviceSaving(s) : 0), 0);
+  const toggleService = si => {
+    if (noMeal) { setNoMeal(false); setSkipped(services.map((s, i) => i).filter(i => i !== si)); return; }
+    const next = skipped.includes(si) ? skipped.filter(x => x !== si) : [...skipped, si];
+    setSkipped(next);
+  };
+  const toggleNoMeal = () => { if (noMeal) { setNoMeal(false); setSkipped([]); } else setNoMeal(true); };
+  const goNoMeal = activeCount === 0;
+  return (
+    <div className="enter">
+      <BackLink onClick={onBack}>{t('backDiet')}</BackLink>
+      <Eyebrow color="var(--ok)">{t('svcEyebrow')}</Eyebrow>
+      <h1 className="font-display font-extrabold text-[42px] leading-[1.06] tracking-[-0.04em]">{t('svcTitle')}</h1>
+      <p className="mt-4 text-[16.5px] text-[var(--muted)] leading-snug">{t('svcSub')}</p>
+      <p className="mt-3 text-[14px] text-[var(--muted)]">{t('route')}: <b className="text-[var(--navy)]">{rt(flight.route)}</b> · {flight.code}</p>
+
+      {/* Card principale: No Meal completo */}
+      <button onClick={toggleNoMeal}
+        className={'mt-6 w-full text-left rounded-[28px] p-5 flex items-center gap-4 border-2 transition-all duration-300 ' +
+          (noMeal ? 'bg-white/90 border-[var(--air)] shadow-[0_18px_34px_-20px_var(--air)]' : 'glass border-white/70')}>
+        <span className="w-14 h-14 rounded-[18px] flex items-center justify-center shrink-0 transition"
+          style={noMeal ? { background: 'var(--air)', color: '#fff' } : { background: 'rgba(255,255,255,.6)', color: 'var(--air)' }}>
+          <Icon name="leaf" size={26} />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-display font-bold text-[18px] leading-tight">{t('noMealT')}</span>
+          <span className="block text-[13.5px] text-[var(--muted)] leading-snug mt-1">{t('noMealD')}</span>
+        </span>
+        <span className={'tgl ' + (noMeal ? 'on' : '')} />
+      </button>
+
+      {/* Selezione granulare per servizio */}
+      <div className="mt-7 flex items-center justify-between px-1 mb-3">
+        <span className="text-[12px] font-bold tracking-[.14em] uppercase text-[#8ea3b8]">{t('svcOnRoute')}</span>
+        <span className="text-[12px] font-semibold text-[var(--muted)]">{activeCount}/{services.length}</span>
+      </div>
+      <div className={'space-y-3 transition-all duration-300 ' + (noMeal ? 'opacity-40 grayscale' : '')}>
+        {services.map((s, si) => {
+          const on = !isOff(si);
+          const nCourses = s.courses.length;
+          const nChoices = s.courses.filter(c => c.type === 'choice').length;
+          return (
+            <button key={si} onClick={() => toggleService(si)}
+              className={'w-full text-left rounded-[24px] p-4 border-2 transition-all duration-300 ' + (on ? 'bg-white/75 border-[var(--air)]' : 'bg-white/40 border-white/70')}>
+              <div className="flex items-center gap-3.5">
+                <span className="w-12 h-12 rounded-[16px] flex items-center justify-center shrink-0 transition"
+                  style={on ? { background: 'var(--air)', color: '#fff' } : { background: 'rgba(255,255,255,.7)', color: '#8ea3b8' }}>
+                  <Icon name={serviceIcon(s)} size={22} />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className={'block font-display font-bold text-[17px] leading-tight ' + (on ? '' : 'text-[#7d93a9] line-through decoration-[1.5px]')}>{tx(s.title)}</span>
+                  <span className="block text-[12.5px] text-[var(--muted)] mt-1">
+                    {t(nCourses === 1 ? 'course1' : 'courses', { n: nCourses })}{nChoices ? ' · ' + t('withChoice', { n: 2 }) : ''}
+                  </span>
+                </span>
+                <span className={'tgl ' + (on ? 'on' : '')} />
+              </div>
+              <div className="mt-3 pl-[62px]">
+                {on
+                  ? <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--muted)]"><Icon name="check" size={13} />{t('willReceive')}</span>
+                  : <span className="fade-in inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-bold bg-[var(--ok-soft)] text-[#1f6e50]"><Icon name="sprout" size={13} />{t('saving', { g: serviceSaving(s) })}</span>}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Impatto totale */}
+      <div className={'mt-5 rounded-[22px] px-5 py-4 flex items-center gap-3 transition ' + (saved ? 'bg-[var(--ok-soft)]/90 border border-white' : 'glass-soft')}>
+        <Icon name={saved ? 'sprout' : 'utensils'} size={22} className={saved ? 'text-[var(--ok)]' : 'text-[var(--muted)]'} />
+        <div className="flex-1">
+          <div className={'text-[14.5px] font-semibold ' + (saved ? 'text-[#1f6e50]' : 'text-[var(--muted)]')}>{saved ? t('totalSaving', { g: saved, co: fmtKg(saved, lang) }) : t('noSaving')}</div>
+          {saved > 0 && <div className="text-[11px] text-[#5b8a76] mt-0.5">{t('estNote')}</div>}
+        </div>
+      </div>
+
+      <div className="mt-7"><NavyButton icon={goNoMeal ? 'check' : 'arrowRight'} onClick={() => onNext(goNoMeal)}>
+        {goNoMeal ? t('confirmNoMeal') : t('continueMenu', { n: activeCount, t: services.length })}
+      </NavyButton></div>
+    </div>
+  );
+}
+
+/* =========================================================
+   4. MENU DINAMICO — REGOLA OPACITÀ (scelte mutualmente esclusive)
+   ========================================================= */
+function ChoiceCard({ option, selected, dimmed, onSelect }) {
+  const { t, tx } = useI18n();
+  const bad = !option.compatible;
+  return (
+    <button onClick={bad ? undefined : onSelect} disabled={bad}
+      className={'w-full text-left rounded-[22px] p-4 transition-all duration-300 border-2 ' +
+        (selected ? 'bg-white/90 border-[var(--air)] opacity-100 shadow-[0_16px_30px_-18px_var(--air)]' : 'bg-white/55 border-white/70 shadow-[0_10px_26px_-18px_rgba(10,47,79,.4)]') +
+        (dimmed ? ' opacity-40 grayscale hover:opacity-70' : '') + (bad ? ' opacity-40 grayscale' : '')}>
+      <div className="flex items-start gap-3.5">
+        <Thumb text={option.name.it} />
+        <div className="flex-1 min-w-0">
+          <div className={'text-[11.5px] font-bold tracking-[.12em] uppercase ' + (option.special ? 'text-[var(--ok)]' : 'text-[var(--blue)]')}>{tx(option.tag)}</div>
+          <div className="font-display font-bold text-[16px] leading-snug mt-1">{tx(option.name)}</div>
+          {option.courses && <div className="mt-2 space-y-1">{option.courses.map(([k, v], i) => (
+            <div key={i} className="text-[13.5px] leading-snug text-[#4f6680]"><span className="text-[10.5px] font-bold tracking-[.1em] uppercase text-[#8ea3b8] mr-1.5">{tx(k)}</span>{tx(v)}</div>))}</div>}
+          {bad && <div className="mt-2 text-[12.5px] font-semibold text-[#b9774a] flex items-center gap-1.5"><Icon name="alert" size={13} />{t('notSuitable')}</div>}
+        </div>
+        <span className={'w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ' + (selected ? 'bg-[var(--air)] text-white' : 'border-2 border-[#c4d3e2] bg-white/60')}>
+          {selected && <Icon name="check" size={16} stroke={3} />}
+        </span>
+      </div>
+    </button>
+  );
+}
+function AddCard({ course, on, flags, onToggle }) {
+  const { t, tx } = useI18n();
+  const it = course.item;
+  const bad = !flags.every(f => it.ok.includes(f));
+  return (
+    <div className={'rounded-[22px] p-4 flex items-center gap-3.5 border-2 transition-all duration-300 ' + (on ? 'bg-white/90 border-[var(--air)]' : 'bg-white/55 border-white/70') + (bad ? ' opacity-40 grayscale' : '')}>
+      <Thumb text={it.name.it} />
+      <div className="flex-1 min-w-0">
+        <div className="text-[11.5px] font-bold tracking-[.12em] uppercase text-[var(--blue)]">{tx(it.tag)}{it.price ? ` · USD ${it.price}` : ''}</div>
+        <div className="font-display font-bold text-[16px] leading-snug mt-1">{tx(it.name)}</div>
+        {bad && <div className="mt-1 text-[12px] font-semibold text-[#b9774a]">{t('notSuitable')}</div>}
+        <button disabled={bad} onClick={onToggle}
+          className={'mt-3 h-9 px-4 rounded-full text-[13px] font-bold inline-flex items-center gap-1.5 transition active:scale-95 ' +
+            (on ? 'bg-[var(--air)] text-white' : it.price ? 'text-white shadow-[0_8px_18px_-8px_rgba(200,16,46,.6)]' : 'bg-[var(--navy)] text-white')}
+          style={!on && it.price ? { background: 'linear-gradient(135deg,#e3b65f,#c8102e)' } : undefined}>
+          <Icon name={on ? 'check' : it.price ? 'sparkles' : 'plus'} size={14} stroke={2.6} />
+          {on ? t('added') : it.price ? `${t('addExtra')} · USD ${it.price}` : t('add')}
+        </button>
+      </div>
+    </div>
+  );
+}
+function MenuScreen({ flight, flags, skipped, selections, setSelections, adds, setAdds, drinks, setDrinks, onBack }) {
+  const { t, tx, rt } = useI18n();
+  const a = AIRLINES[flight.airlineId];
+  const menu = MENUS[flight.menu];
+  // Solo i servizi che il passeggero ha scelto di ricevere (indice originale conservato per le chiavi)
+  const activeServices = menu.services.map((s, si) => ({ s, si })).filter(({ si }) => !skipped.includes(si));
+  const skippedServices = menu.services.filter((s, si) => skipped.includes(si));
+  return (
+    <div className="enter">
+      <BackLink onClick={onBack}>{t('backServices')}</BackLink>
+      <Eyebrow>{a.name} · {t('economy')}</Eyebrow>
+      <h1 className="font-display font-extrabold text-[44px] leading-[1.05] tracking-[-0.04em]">{t('menuTitle')}<span className="text-[var(--azure)]">.</span></h1>
+      <p className="mt-3 text-[16.5px] text-[var(--muted)]">{t('route')}: {rt(flight.route)} &nbsp;·&nbsp; {t('flight')} {flight.code}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <span className="glass-pill rounded-full px-4 py-2 text-[13.5px] font-semibold text-[#4f6680]">{t('h48')}</span>
+        {flags.map(f => <span key={f} className="rounded-full px-3.5 py-2 text-[13px] font-semibold bg-[var(--ok-soft)] text-[#24745a]">✓ {shortLabel(f, tx)}</span>)}
+        {skippedServices.map((s, i) => <span key={'sk' + i} className="rounded-full px-3.5 py-2 text-[13px] font-semibold bg-white/50 text-[#7d93a9] line-through decoration-1">{tx(s.title)}</span>)}
+      </div>
+      <div className="mt-6 space-y-5">
+        {activeServices.map(({ s, si }, n) => (
+          <div key={si} className="glass p-5">
+            <div className="flex items-center gap-4 mb-4 px-1">
+              <span className="w-11 h-11 rounded-full tile font-display font-bold text-[14px] flex items-center justify-center shrink-0" style={{ color: 'var(--air)' }}>{String(n + 1).padStart(2, '0')}</span>
+              <span className="font-display font-bold text-[21px] leading-tight">{tx(s.title)}</span>
+            </div>
+            <div className="space-y-3">
+              {s.courses.map((c, ci) => {
+                const key = `${si}-${ci}`;
+                if (c.type === 'fixed') {
+                  const ok = fixedOk(c, flags);
+                  return (
+                    <div key={ci} className="rounded-[20px] bg-white/45 border border-white/60 px-5 py-4">
+                      <div className={'transition ' + (ok ? '' : 'opacity-40 grayscale')}>
+                        <div className="text-[11.5px] font-bold tracking-[.14em] uppercase text-[var(--blue)]">{tx(c.label)}</div>
+                        <div className={'text-[15.5px] text-[#2d4a66] leading-snug mt-1.5 ' + (ok ? '' : 'line-through decoration-1')}>{tx(c.text)}</div>
+                      </div>
+                      {!ok && <div className="mt-2 text-[12.5px] font-semibold text-[#b9774a] flex items-start gap-1.5"><Icon name="alert" size={13} className="mt-0.5 shrink-0" />{t('fixedAlt', { c: iataCodes(flags) })}</div>}
+                    </div>
+                  );
+                }
+                if (c.type === 'add') return (
+                  <div key={ci}><div className="text-[11.5px] font-bold tracking-[.14em] uppercase text-[var(--blue)] px-1 mb-2">{tx(c.label)}</div>
+                    <AddCard course={c} on={!!adds[key]} flags={flags} onToggle={() => setAdds({ ...adds, [key]: !adds[key] })} /></div>
+                );
+                const options = getOptions(c, flags);
+                const sel = selections[key];
+                return (
+                  <div key={ci} className="rounded-[22px] bg-white/30 border border-white/60 p-3.5">
+                    <div className="flex items-center justify-between px-1 mb-3">
+                      <span className="text-[11.5px] font-bold tracking-[.14em] uppercase text-[var(--blue)]">{tx(c.label)}</span>
+                      <span className={'text-[11.5px] font-semibold ' + (sel !== undefined ? 'text-[var(--ok)]' : 'text-[#8ea3b8]')}>{sel !== undefined ? t('chosenBadge') : t('choose1')}</span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {options.map((o, oi) => <ChoiceCard key={oi} option={o} selected={sel === oi} dimmed={sel !== undefined && sel !== oi} onSelect={() => setSelections({ ...selections, [key]: oi })} />)}
+                    </div>
+                    {c.note && <p className="text-[13px] text-[var(--muted)] mt-3 px-1">{tx(c.note)}</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        {menu.drinks && (
+          <div className="glass p-6">
+            <div className="flex items-center gap-4 mb-2"><IconTile name="wine" size={46} /><span className="font-display font-bold text-[21px]">{t('drinksT')}</span></div>
+            <p className="text-[14px] text-[var(--muted)] mb-4">{t('drinksD')}</p>
+            <div className="flex flex-wrap gap-2">
+              {menu.drinks.map(d => {
+                const on = drinks.some(x => x.it === d.it);
+                const bad = ALCOHOL.includes(d.it) && flags.some(f => ['halal', 'baby', 'child'].includes(f));
+                return <button key={d.it} disabled={bad} onClick={() => setDrinks(on ? drinks.filter(x => x.it !== d.it) : [...drinks, d])}
+                  className={'h-10 px-4 rounded-full text-[14px] font-semibold border transition ' + (on ? 'bg-[var(--air)] text-white border-transparent' : 'bg-white/55 border-white/80 text-[#3f5a75]') + (bad ? ' opacity-35' : '')}>{tx(d)}</button>;
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="h-[90px]" />
+    </div>
+  );
+}
+
+/* =========================================================
+   5. CONFERMA + SUCCESSO
+   ========================================================= */
+function SummaryList({ summary }) {
+  const { t, tx } = useI18n();
+  return (
+    <div className="space-y-6">
+      {/* un servizio senza nulla da mostrare (es. Spuntino senza extra aggiunti) non compare */}
+      {summary.services.filter(s => s.skipped || s.chosen.length || s.included.length).map((s, i) => (
+        <div key={i} className={i ? 'pt-6 border-t border-[var(--line)]' : ''}>
+          <div className="text-[12px] font-bold tracking-[.14em] uppercase text-[#8ea3b8]">{tx(s.title)}</div>
+          {s.skipped && (
+            <div className="mt-3 flex gap-3.5 items-center">
+              <span className="w-[46px] h-[46px] rounded-[16px] bg-[var(--ok-soft)] text-[var(--ok)] flex items-center justify-center shrink-0"><Icon name="leaf" size={20} /></span>
+              <div className="flex-1 font-display font-bold text-[16px] text-[#1f6e50]">{t('skippedRow')}</div>
+            </div>
+          )}
+          {s.chosen.map((c, j) => (
+            <div key={j} className="mt-3 flex gap-3.5 items-start">
+              <Thumb text={c.name.it} size={46} />
+              <div className="flex-1">
+                <div className="text-[11px] font-bold tracking-[.1em] uppercase text-[var(--blue)]">{tx(c.tag)}</div>
+                <div className="font-display font-bold text-[16px] leading-snug">{tx(c.name)}</div>
+                {c.courses && <div className="text-[13px] text-[var(--muted)] mt-1 leading-snug">{c.courses.map(x => tx(x[1])).join(' · ')}</div>}
+              </div>
+              <span className="text-[12.5px] font-semibold text-[var(--ok)] mt-1 whitespace-nowrap">{c.price ? `USD ${c.price}` : c.kind === 'add' ? t('added') : t('selected')}</span>
+            </div>
+          ))}
+          {s.included.length > 0 && (
+            <div className="mt-3 rounded-[16px] bg-white/50 px-4 py-3">
+              <div className="text-[10.5px] font-bold tracking-[.12em] uppercase text-[#8ea3b8]">{t('includedIn')}</div>
+              <div className="text-[14px] text-[#4f6680] leading-relaxed mt-1">{s.included.map(tx).join(' · ')}</div>
+            </div>
+          )}
+        </div>
+      ))}
+      {summary.drinks.length > 0 && <div className="pt-6 border-t border-[var(--line)]"><div className="text-[12px] font-bold tracking-[.14em] uppercase text-[#8ea3b8]">{t('drinksT')}</div>
+        <div className="text-[15px] mt-2">{summary.drinks.map(tx).join(' · ')}</div></div>}
+    </div>
+  );
+}
+function ConfirmScreen({ flight, surname, flags, summary, onConfirm, onBack }) {
+  const { lang, t, tx, rt } = useI18n();
+  const a = AIRLINES[flight.airlineId];
+  const [loading, setLoading] = useState(false);
+  return (
+    <div className="enter">
+      <BackLink onClick={onBack}>{summary.noMeal ? t('backServices') : t('backMenu')}</BackLink>
+      <Eyebrow>{t('gate')}</Eyebrow>
+      <h1 className="font-display font-extrabold text-[44px] leading-[1.05] tracking-[-0.04em]">{t('confA')} <span className="text-[var(--blue)] italic font-medium" style={{ fontFamily: 'DM Sans' }}>{t('confB')}</span></h1>
+      <p className="mt-4 text-[17px] text-[var(--muted)]">{t('confSub')}</p>
+      <div className="glass mt-7 overflow-hidden">
+        <div className="text-white px-7 py-6 flex items-center justify-between" style={{ background: 'linear-gradient(135deg, var(--air), var(--air-dark))' }}>
+          <div><div className="text-[12px] font-bold tracking-[.16em] uppercase text-white/60">{t('yourTrip')}</div><div className="font-display font-bold text-[20px] mt-1">{a.name} · {flight.code}</div></div>
+          <span className="rounded-full border border-white/25 px-4 py-2 text-[12.5px] font-bold bg-white/10">ECONOMY</span>
+        </div>
+        <div className="p-6">
+          <div className="rounded-[20px] bg-white/60 p-5 flex items-center gap-4">
+            <Icon name="plane" size={24} className="shrink-0 text-[var(--blue)]" style={{ transform: 'rotate(45deg)' }} />
+            <div><div className="font-display font-bold text-[17px]">{t('route')}: {rt(flight.route)}</div><div className="text-[13.5px] text-[var(--muted)]">{surname || 'Rossi'} · {flight.code} · {t('hoursToDep')}</div></div>
+          </div>
+          {flags.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{flags.map(f => <span key={f} className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold bg-[var(--ok-soft)] text-[#24745a]">✓ {shortLabel(f, tx)} · {DIET_MAP[f].iata}</span>)}</div>}
+          {summary.noMeal && (
+            <div className="mt-5 rounded-[20px] bg-[var(--ok-soft)] p-5 flex items-start gap-3">
+              <Icon name="leaf" size={24} className="text-[var(--ok)] shrink-0 mt-0.5" />
+              <div><div className="font-display font-bold text-[17px] text-[#1f6e50]">{t('noMealT')}</div><p className="text-[14px] text-[#2c5f4b] mt-1 leading-snug">{t('noMealBanner')}</p></div>
+            </div>
+          )}
+          <div className="text-[12.5px] font-bold tracking-[.16em] uppercase text-[#8ea3b8] mt-7 mb-4">{t('yourSel')}</div>
+          <SummaryList summary={summary} />
+          {summary.saved > 0 && (
+            <div className="mt-6 rounded-[16px] bg-[var(--ok-soft)]/80 px-4 py-3 flex items-center gap-2.5 text-[14px] font-semibold text-[#1f6e50]">
+              <Icon name="sprout" size={18} />{t('totalSaving', { g: summary.saved, co: fmtKg(summary.saved, lang) })}
+            </div>
+          )}
+          <div className="mt-6 pt-5 border-t border-[var(--line)] flex items-center justify-between">
+            <span className="text-[14px] text-[var(--muted)]">{t('extrasTotal')}</span>
+            <span className="font-display font-bold text-[17px]">{summary.total ? `USD ${summary.total}` : t('includedTicket')}</span>
+          </div>
+        </div>
+        <div className="px-7 py-5 bg-white/45 border-t border-white/60 text-[15px] text-[#3f5a75]">{summary.noMeal ? t('servedNoMeal') : t('served')}</div>
+      </div>
+      <div className="mt-7 space-y-2">
+        <NavyButton icon="check" loading={loading} onClick={() => { setLoading(true); setTimeout(onConfirm, 1000); }}>{summary.noMeal ? t('confirmNoMeal') : t('confirm')}</NavyButton>
+        <button onClick={onBack} className="w-full h-[54px] text-[16px] font-semibold text-[var(--muted)]">{summary.noMeal ? t('backServices') : t('editMenu')}</button>
+      </div>
+    </div>
+  );
+}
+function SuccessScreen({ flight, booking, onFlight, onBack }) {
+  const { t } = useI18n();
+  const isITA = flight.airlineId === 'ita';
+  return (
+    <div className="enter">
+      <BackLink onClick={onBack}>{t('backFlight')}</BackLink>
+      <div className="glass p-8 text-center">
+        <div className="pop mx-auto w-[116px] h-[116px] rounded-full bg-[var(--ok-soft)] text-[var(--ok)] flex items-center justify-center border border-white"><Icon name="check" size={52} stroke={2.2} /></div>
+        <div className="mt-7"><Eyebrow color="var(--ok)">{t('ready')}</Eyebrow></div>
+        <h1 className="font-display font-extrabold text-[32px] leading-[1.12] tracking-[-0.035em]">{booking.summary.noMeal ? t('successNoMeal') : isITA ? t('successITA') : t('successEK')}</h1>
+        <p className="mt-3 text-[17px] text-[var(--muted)] leading-snug">{booking.summary.noMeal ? t('noMealBanner') : isITA ? t('successSubITA') : t('successSubEK')}</p>
+        <div className="mt-7 rounded-[22px] bg-white/60 p-5 text-left flex items-center justify-between gap-3">
+          <div><div className="text-[11.5px] font-bold tracking-[.14em] uppercase text-[#8ea3b8]">{t('orderCode')}</div><div className="font-display font-extrabold text-[19px] tracking-wider mt-0.5">{booking.code}</div></div>
+          <div className="text-right"><div className="text-[11.5px] font-bold tracking-[.14em] uppercase text-[#8ea3b8]">{t('flight')}</div><div className="font-display font-bold text-[17px] mt-0.5">{flight.code}</div></div>
+        </div>
+        <div className="mt-4 rounded-[20px] bg-[var(--ok-soft)]/80 p-4 flex items-center gap-3 text-left">
+          <Icon name="sprout" size={24} className="text-[var(--ok)] shrink-0" /><p className="text-[14.5px] text-[#2c5f4b] leading-snug">{booking.summary.noMeal ? t('wasteNoteNoMeal') : t('wasteNote')}</p>
+        </div>
+        <div className="mt-7"><NavyButton icon="plane" onClick={onFlight}>{t('goFlight')}</NavyButton></div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   6. IN-VOLO (Simulazione NFC)
+   ========================================================= */
+function FlightNfcScreen({ flight, booked, onScan }) {
+  const { t, rt } = useI18n();
+  const a = AIRLINES[flight.airlineId];
+  return (
+    <div className="enter">
+      <Eyebrow>{t('onboard')}</Eyebrow>
+      <h1 className="font-display font-extrabold text-[46px] leading-[1.04] tracking-[-0.04em]">{t('inflA')}<br />{t('inflB')}</h1>
+      <div className="mt-5 inline-flex items-center gap-2.5 glass-pill rounded-full pl-1.5 pr-4 py-1.5">
+        <AirlineLogo airline={a} size={30} /><span className="text-[14px] font-semibold">{flight.code} · {rt(flight.route)}</span>
+      </div>
+      <div className="glass mt-7 overflow-hidden">
+        <div className="px-7 pt-8 pb-8 text-center">
+          <div className="relative mx-auto w-[240px] h-[240px] flex items-center justify-center">
+            {[0, .9, 1.8].map(d => <span key={d} className="ring" style={{ width: 180, height: 180, animationDelay: d + 's' }} />)}
+            <span className="absolute w-[200px] h-[200px] rounded-full bg-white/50 border border-white/70" />
+            <button onClick={onScan} className="relative w-[150px] h-[150px] rounded-full text-white flex items-center justify-center active:scale-95 transition floaty bars"
+              style={{ background: 'var(--air)', boxShadow: '0 0 0 6px rgba(255,255,255,.9), 0 0 0 7.5px var(--air), 0 24px 40px -16px var(--air)' }}>
+              <Icon name="audio" size={54} stroke={2.4} />
+            </button>
+          </div>
+          <div className="mt-6 text-[12.5px] font-bold tracking-[.18em] uppercase text-[#8ea3b8]">{t('newExp')}</div>
+          <h2 className="font-display font-extrabold text-[27px] leading-[1.15] tracking-[-0.03em] mt-3">{t('nfcTitle')}</h2>
+          <p className="text-[15.5px] text-[var(--muted)] mt-4 leading-snug">{t('nfcSub')}</p>
+          <button onClick={onScan} className="mt-7 h-[58px] px-8 rounded-full text-white font-display font-bold text-[17px] inline-flex items-center gap-3 active:scale-[.98] transition"
+            style={{ background: 'var(--air)', boxShadow: '0 14px 28px -14px var(--air)' }}><Icon name="audio" size={20} />{t('simulate')}</button>
+        </div>
+        <div className="px-6 py-5 border-t border-white/60 flex items-center gap-3 text-[13.5px] text-[var(--muted)] bg-white/30">
+          <span className="w-9 h-9 rounded-[12px] tile text-[var(--blue)] flex items-center justify-center shrink-0"><Icon name="shield" size={18} /></span>
+          <span className="flex-1">{t('nfcSecure')}</span><span className="text-[12px] font-semibold text-right">{booked ? t('preordered') : t('dayMenu')}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+function NfcSheet({ phase, onCancel }) {
+  const { t } = useI18n();
+  if (!phase) return null;
+  return (
+    <div className="absolute inset-0 z-[70] bg-[#0a2f4f]/25 fade-in flex items-end p-2.5">
+      <div className="sheet-up w-full rounded-[48px] px-7 pt-7 pb-9 text-center glass-menu">
+        <div className="text-[22px] font-semibold text-[#7d93a9]">{phase === 'done' ? t('sheetDone') : t('sheetReady')}</div>
+        <div className="my-8 h-[110px] flex items-center justify-center">
+          {phase === 'ready' && <div className="relative" style={{ color: 'var(--air)' }}><Icon name="smartphone" size={74} stroke={1.5} /><div className="absolute -right-10 top-5 bars"><Icon name="audio" size={34} /></div></div>}
+          {phase === 'reading' && <div className="w-[88px] h-[88px] rounded-full border-[5px] border-[#dfe8f1] spin" style={{ borderTopColor: 'var(--air)' }} />}
+          {phase === 'done' && <div className="pop w-[96px] h-[96px] rounded-full border-[5px] flex items-center justify-center" style={{ borderColor: 'var(--air)', color: 'var(--air)' }}><Icon name="check" size={52} stroke={2.6} /></div>}
+        </div>
+        <div className="text-[16px] text-[#3f5a75]">{phase === 'ready' ? t('sheetReadyD') : phase === 'reading' ? t('sheetReading') : t('sheetDoneD')}</div>
+        {phase !== 'done' && <button onClick={onCancel} className="mt-7 w-full h-[56px] rounded-[18px] bg-white/70 text-[17px] font-semibold">{t('cancel')}</button>}
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   7. SCANSIONE RIUSCITA (scheda di conferma NFC)
+   ========================================================= */
+function BoxScreen({ flight, summary, flags, booked, onBack, onStory }) {
+  const { t, tx, rt } = useI18n();
+  const a = AIRLINES[flight.airlineId];
+  const [promised, setPromised] = useState(false);
+  const boxId = `${a.prefix}-${flight.code.replace(/\D/g, '')}-0482`;
+  const checks = (summary.noMeal ? [] : flags.length ? flags.map(f => t('confirmed', { d: shortLabel(f, tx) })) : [t('stdMenu')]).concat([t('sealOk'), t('cold')]);
+  return (
+    <div className="enter">
+      <BackLink onClick={onBack}>{t('scanAgain')}</BackLink>
+      <Eyebrow color="var(--air)">{t('scanOk')}</Eyebrow>
+      <h1 className="font-display font-extrabold text-[44px] leading-[1.04] tracking-[-0.04em]">My InEat Box<span className="text-[var(--azure)]">.</span></h1>
+      <p className="mt-3 text-[14.5px] text-[var(--muted)]">#{boxId} · {rt(flight.route)}</p>
+      <div className="glass mt-6 p-6">
+        <div className="flex justify-center floaty"><BoxArt airline={a} width={230} /></div>
+        <div className="grid grid-cols-3 gap-2.5 mt-3">
+          {[[t('material'), 'BioPP'], [t('cycle'), t('cycleV')], [t('seal'), t('sealV')]].map(([k, v]) => (
+            <div key={k} className="rounded-[18px] bg-white/55 border border-white/70 py-3 text-center"><div className="text-[10.5px] font-bold tracking-[.12em] uppercase text-[#8ea3b8]">{k}</div><div className="font-display font-bold text-[15px] mt-0.5">{v}</div></div>
+          ))}
+        </div>
+        {/* Pulsante discreto verso InEat Story */}
+        <div className="flex justify-center mt-5">
+          <button onClick={onStory} className="glass-pill h-10 pl-2 pr-4 rounded-full inline-flex items-center gap-2 text-[13px] font-semibold active:scale-95 transition" style={{ color: 'var(--air)' }}>
+            <span className="w-7 h-7 rounded-full flex items-center justify-center text-white" style={{ background: 'var(--air)' }}><Icon name="leaf" size={14} /></span>
+            {t('storyPill')}<Icon name="arrowRight" size={14} />
+          </button>
+        </div>
+      </div>
+      <div className="mt-5 space-y-4">
+        <div className="glass p-6">
+          <div className="font-display font-bold text-[19px] flex items-center gap-2.5 mb-4"><Icon name="shield" size={21} className="text-[var(--ok)]" />{t('safety')}</div>
+          <div className="space-y-3">{checks.map((s, i) => (
+            <React.Fragment key={s}>
+              <div className="flex items-center gap-3"><span className="w-7 h-7 rounded-full bg-[var(--ok)] text-white flex items-center justify-center shrink-0"><Icon name="check" size={15} stroke={3} /></span><span className="text-[15.5px] font-medium">{s}</span></div>
+              {/* avviso subito sotto le righe di compatibilità con le esigenze dichiarate */}
+              {!summary.noMeal && flags.length > 0 && i === flags.length - 1 && <p className="pl-10 text-[13px] text-[var(--muted)] leading-snug">{t('allergyNote')}</p>}
+            </React.Fragment>))}</div>
+        </div>
+        <div className="glass p-6">
+          <div className="flex items-center justify-between mb-4"><span className="font-display font-bold text-[19px]">{t('eatingT')}</span><span className="text-[12px] font-semibold text-[#8ea3b8]">{booked ? t('preordered') : t('example')}</span></div>
+          <SummaryList summary={summary} />
+        </div>
+      </div>
+      <div className="mt-5 rounded-[30px] p-6 text-white" style={{ background: 'linear-gradient(150deg, var(--air), var(--air-dark))', boxShadow: '0 24px 40px -24px rgba(10,47,79,.8)' }}>
+        <div className="flex gap-3.5"><Icon name="recycle" size={26} className="shrink-0 text-white/80" /><p className="text-[16px] leading-snug font-medium">{t('cta')}</p></div>
+        <button onClick={() => setPromised(true)} className={'mt-5 w-full h-[54px] rounded-full font-display font-bold text-[16px] transition ' + (promised ? 'bg-white/15 text-white' : 'bg-white text-[var(--navy)]')}>{promised ? t('ctaThanks') : t('ctaBtn')}</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Pannelli della vista nascosta InEat Story / My InEat Box ---------- */
+function BioPanel({ a }) {
+  const { t } = useI18n();
+  return <>
+    <div className="glass p-6">
+      <Eyebrow>{t('bioT')}</Eyebrow>
+      <IconTile name="sprout" size={54} color="var(--ok)" />
+      <h3 className="font-display font-extrabold text-[25px] leading-tight mt-5 tracking-[-0.02em]">{t('bioH')}</h3>
+      <p className="text-[15.5px] text-[var(--muted)] mt-3 leading-relaxed">{t('bioD1')} <b className="text-[var(--navy)]">BioPP</b>{t('bioD2')}</p>
+    </div>
+    <div className="grid grid-cols-2 gap-3">
+      {[['sprout', 'f1', 'f1d'], ['recycle', 'f2', 'f2d'], ['package', 'f3', 'f3d'], ['palette', 'f4', 'f4d']].map(([i, h, d]) => (
+        <div key={h} className="glass !rounded-[24px] p-5"><IconTile name={i} size={44} /><div className="font-display font-bold text-[16.5px] mt-4">{t(h)}</div><div className="text-[13px] text-[var(--muted)] mt-1 leading-snug">{t(d, { a: a.name })}</div></div>
+      ))}
+    </div>
+    <div className="glass p-6">
+      <div className="font-display font-bold text-[17px]">{t('foot')}</div><div className="text-[12.5px] text-[#8ea3b8] mb-5">{t('est')}</div>
+      {[[t('single'), 100, '#b9c9d8'], [t('reuse'), 28, 'var(--air)']].map(([l, v, c]) => (
+        <div key={l} className="mb-4"><div className="flex justify-between text-[14px] mb-2"><span className="text-[#4f6680]">{l}</span><span className="font-bold">{v}%</span></div>
+          <div className="h-3 rounded-full bg-white/60"><div className="h-full rounded-full" style={{ width: v + '%', background: c }} /></div></div>
+      ))}
+    </div>
+  </>;
+}
+function LifePanel() {
+  const { t } = useI18n();
+  return (
+    <div className="glass p-6">
+      <div className="font-display font-bold text-[19px] mb-6">{t('lifeT')}</div>
+      {[{ icon: 'factory', s: 'A', h: 'stepA', d: 'stepAd' }, { icon: 'utensils', s: 'B', h: 'stepB', d: 'stepBd', now: true }, { icon: 'armchair', s: 'C', h: 'stepC', d: 'stepCd' }].map((x, i, arr) => (
+        <div key={x.s} className="flex gap-4">
+          <div className="flex flex-col items-center">
+            <span className={'w-12 h-12 rounded-full flex items-center justify-center shrink-0 ' + (x.now ? 'text-white' : 'tile')} style={x.now ? { background: 'var(--air)', boxShadow: '0 0 0 6px rgba(255,255,255,.6)' } : { color: 'var(--air)' }}><Icon name={x.icon} size={21} /></span>
+            {i < arr.length - 1 && <span className="w-[2px] flex-1 my-2 bg-gradient-to-b from-[#9ccbee] to-white/40" />}
+          </div>
+          <div className={'flex-1 ' + (i < arr.length - 1 ? 'pb-7' : '')}>
+            <div className="flex items-center gap-2"><span className="text-[12px] font-bold tracking-[.14em] uppercase text-[#8ea3b8]">Step {x.s}</span>{x.now && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: 'var(--air)' }}>{t('youHere')}</span>}</div>
+            <div className="font-display font-bold text-[17.5px] mt-1">{t(x.h)}</div><div className="text-[14.5px] text-[var(--muted)] mt-1 leading-snug">{t(x.d)}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+/* Vista secondaria (modale) — aperta solo dal pulsante discreto dopo la scansione NFC */
+function StoryModal({ flight, airlineId, setAirline, onClose }) {
+  const { t } = useI18n();
+  const a = AIRLINES[flight.airlineId];
+  const [tab, setTab] = useState(0);
+  const ref = useRef(null);
+  useEffect(() => { if (ref.current) ref.current.scrollTop = 0; }, [tab]);
+  return (
+    <div className="absolute inset-0 z-[75]" style={{ '--blue': 'var(--air)' }}>
+      <div className="absolute inset-0 bg-[#0a2f4f]/25 fade-in" onClick={onClose} />
+      <div className="sheet-up absolute inset-x-0 bottom-0 top-[58px] rounded-t-[40px] overflow-hidden flex flex-col"
+        style={{ background: 'linear-gradient(170deg, #e4f1fc 0%, #eef6fd 50%, #f5f9fe 100%)', boxShadow: '0 -20px 50px -20px rgba(10,47,79,.5)' }}>
+        <div className="shrink-0 px-6 pt-3 pb-3 border-b border-white/70">
+          <div className="mx-auto w-10 h-1.5 rounded-full bg-[#0a2f4f]/20 mb-3" />
+          <div className="flex items-center justify-between">
+            <div className="text-[12px] font-bold tracking-[.16em] uppercase" style={{ color: 'var(--air)' }}>{t('storyModalEyebrow')}</div>
+            <button onClick={onClose} className="glass-pill h-9 px-3.5 rounded-full text-[13px] font-semibold inline-flex items-center gap-1.5"><Icon name="x" size={14} />{t('close')}</button>
+          </div>
+          <div className="mt-3 glass-pill rounded-full p-1 flex">
+            {[t('tab2'), t('tab3'), t('tabStory')].map((x, i) => (
+              <button key={x} onClick={() => setTab(i)} className={'flex-1 h-10 rounded-full text-[13px] font-semibold transition-all ' + (tab === i ? 'text-white shadow' : 'text-[var(--muted)]')}
+                style={tab === i ? { background: 'var(--air)' } : undefined}>{x}</button>
+            ))}
+          </div>
+        </div>
+        <div ref={ref} className="flex-1 overflow-y-auto noscroll px-6 pt-5 pb-10">
+          <div key={tab} className="enter space-y-4">
+            {tab === 0 && <><div className="flex justify-center pt-2"><BoxArt airline={a} width={220} /></div><BioPanel a={a} /></>}
+            {tab === 1 && <LifePanel />}
+            {tab === 2 && <StoryScreen airlineId={airlineId} setAirline={setAirline} />}
+          </div>
+          <div className="mt-7"><NavyButton icon="plane" onClick={onClose}>{t('closeBack')}</NavyButton></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   INEAT STORY
+   ========================================================= */
+function StoryScreen({ airlineId, setAirline }) {
+  const { t } = useI18n();
+  return (
+    <div className="enter">
+      <Eyebrow>{t('storyEyebrow')}</Eyebrow>
+      <h1 className="font-display font-extrabold text-[56px] leading-none tracking-[-0.04em]">In<span className="text-[var(--azure)]">+</span>Eat<span className="text-[var(--azure)]">.</span></h1>
+      <p className="mt-5 text-[17.5px] text-[var(--muted)] leading-snug">{t('storySub')}</p>
+      <div className="mt-7 space-y-3">
+        {[['sparkles', 'inn', 'innD'], ['heart', 'incl', 'inclD'], ['swap', 'integ', 'integD']].map(([i, h, d]) => (
+          <div key={h} className="glass !rounded-[26px] p-5 flex gap-4"><IconTile name={i} size={50} />
+            <div><div className="font-display font-bold text-[18px]"><span className="text-[var(--blue)]">In</span>{t(h).slice(2)}</div><div className="text-[14.5px] text-[var(--muted)] mt-1 leading-snug">{t(d)}</div></div></div>
+        ))}
+        <div className="rounded-[26px] p-5 flex gap-4 text-white" style={{ background: 'linear-gradient(150deg,#1d7fc4,#0a2f4f)' }}>
+          <span className="w-[50px] h-[50px] rounded-[18px] bg-white/15 flex items-center justify-center shrink-0"><Icon name="utensils" size={21} /></span>
+          <div><div className="font-display font-bold text-[18px]">{t('eatT')}</div><div className="text-[14.5px] text-white/75 mt-1 leading-snug">{t('eatD')}</div></div>
+        </div>
+      </div>
+      <div className="glass mt-6 p-6">
+        <Eyebrow>{t('b2b')}</Eyebrow>
+        <div className="font-display font-bold text-[21px] leading-tight">Modular Design & Airline Customization</div>
+        <div className="mt-6">
+          {[['package', 'InEat', t('b1')], ['plane', t('b2t'), t('b2')], ['user', t('b3t'), t('b3')]].map(([i, h, d], k, arr) => (
+            <div key={i} className="flex gap-4">
+              <div className="flex flex-col items-center"><span className="w-11 h-11 rounded-full tile text-[var(--blue)] flex items-center justify-center"><Icon name={i} size={19} /></span>{k < arr.length - 1 && <span className="w-[2px] h-6 bg-white/70 my-1" />}</div>
+              <div className="pt-1"><div className="font-display font-bold text-[16px]">{h}</div><div className="text-[14px] text-[var(--muted)]">{d}</div></div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="glass mt-5 p-6">
+        <Eyebrow>Airline Customization</Eyebrow>
+        <div className="font-display font-bold text-[21px]">{t('custT')}</div>
+        <p className="text-[14px] text-[var(--muted)] mt-1">{t('custHint')}</p>
+        <div className="grid grid-cols-2 gap-3 mt-5">
+          {Object.values(AIRLINES).map(x => (
+            <button key={x.id} onClick={() => setAirline(x.id)}
+              className={'rounded-[22px] p-3 pt-4 flex flex-col items-center gap-2 transition-all border-2 ' + (x.id === airlineId ? 'bg-white/85 border-[var(--blue)]' : 'bg-white/45 border-white/70 opacity-60 hover:opacity-90')}>
+              <BoxArt airline={x} width={140} /><span className="text-[13.5px] font-semibold flex items-center gap-2"><AirlineLogo airline={x} size={22} />{x.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="glass mt-5 p-6">
+        <Eyebrow>{t('circ')}</Eyebrow>
+        <div className="relative mx-auto mt-4" style={{ width: 280, height: 290 }}>
+          <svg className="absolute left-0 top-0" viewBox="0 0 280 280" width="280" height="280"><circle cx="140" cy="140" r="104" fill="none" stroke="#7fbde9" strokeWidth="2" strokeDasharray="6 8" className="dash-anim" /></svg>
+          <div className="absolute left-0 top-0 flex flex-col items-center justify-center" style={{ width: 280, height: 280 }}><Icon name="recycle" size={30} className="text-[var(--blue)]" /><div className="font-display font-bold text-[16px] mt-1">{t('loop')}</div></div>
+          {[['🌱', 'n1', 140, 36], ['📦', 'n2', 244, 140], ['✈️', 'n3', 140, 244], ['🪑', 'n4', 36, 140]].map(([e, l, x, y]) => (
+            <div key={l} className="absolute flex flex-col items-center" style={{ left: x - 45, top: y - 30, width: 90 }}>
+              <span className="w-[60px] h-[60px] rounded-full bg-white/80 border border-white shadow-[0_10px_24px_-12px_rgba(10,47,79,.5)] flex items-center justify-center text-[26px]">{e}</span>
+              <span className="text-[11px] font-semibold mt-1 whitespace-nowrap text-[var(--navy)] bg-white/70 rounded-full px-2">{t(l)}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-[14px] text-[var(--muted)] text-center mt-3 leading-snug">{t('circD')}</p>
+      </div>
+      <div className="grid grid-cols-3 gap-2.5 mt-5">
+        {[['−30%', 's1'], ['500+', 's2'], ['1', 's3']].map(([v, l]) => (
+          <div key={l} className="glass !rounded-[22px] p-4 text-center"><div className="font-display text-[22px] font-extrabold text-[var(--blue)]">{v}</div><div className="text-[11.5px] text-[var(--muted)] mt-0.5 leading-tight">{t(l)}</div></div>
+        ))}
+      </div>
+      <p className="text-[11px] text-[#8ea3b8] text-center mt-3">{t('impact')}</p>
+    </div>
+  );
+}
+
+/* =========================================================
+   APP — stato globale
+   ========================================================= */
+/* =========================================================
+   CULTURA — guida editoriale dinamica per destinazione
+   ========================================================= */
+const P = (hi, he, pi, pe) => ({ h: L(hi, he), p: L(pi, pe) });
+const CULTURE = {
+  tyo: { city: L('Tokyo', 'Tokyo'), country: L('Giappone', 'Japan'), emoji: '🏯',
+    culture: [
+      P('Le buone maniere', 'Good manners', 'In Giappone le buone maniere fanno parte della vita quotidiana. Un gesto fondamentale è togliersi le scarpe entrando in luoghi chiusi (case, ristoranti tradizionali, templi, onsen) e indossare le ciabatte da interno, abitudine legata all’uso dei tatami.', 'In Japan, good manners are part of everyday life. A key gesture is taking off your shoes when entering indoor spaces (homes, traditional restaurants, temples, onsen) and wearing indoor slippers, a habit linked to tatami mats.'),
+      P('Saluti e inchini', 'Greetings and bows', 'Entrando in una casa si dice "ojamashimasu" (scusa per il disturbo). L’inchino del capo è centrale nei saluti e nei locali, spesso accompagnato da "arigato gozaimasu" (grazie).', 'When entering a home you say "ojamashimasu" (sorry for the intrusion). Bowing is central to greetings and in shops and restaurants, often accompanied by "arigato gozaimasu" (thank you).'),
+      P('Tradizioni', 'Traditions', 'Fanno parte della tradizione i bagni negli onsen e nei sento, la cerimonia del tè e i ryokan, le locande tradizionali.', 'Traditions include bathing in onsen and sento, the tea ceremony and ryokan, the traditional inns.'),
+    ],
+    food: [
+      P('Le radici Edo', 'Edo roots', 'Molti piatti risalgono all’epoca Edo. Il sushi Edomae nacque come cibo veloce: al banco il wasabi è già nel boccone e lo chef pennella la salsa sul pesce, quindi non va intinto.', 'Many dishes date back to the Edo period. Edomae sushi was born as fast food: at the counter the wasabi is already in the bite and the chef brushes the sauce onto the fish, so it shouldn’t be dipped.'),
+      P('Soba e ramen', 'Soba and ramen', 'Anche tempura e soba nacquero come street food. Mangiando la soba fredda si intinge solo la punta dei noodles, aspirarli rumorosamente è normale e alla fine si beve il sobayu, l’acqua di cottura. Il ramen tipico è lo shoyu, con brodo chiaro e salsa di soia.', 'Tempura and soba also began as street food. With cold soba you dip only the tips of the noodles, slurping loudly is normal, and at the end you drink sobayu, the cooking water. The typical ramen is shoyu, with a clear broth and soy sauce.'),
+      P('Un piatto per quartiere', 'A dish for every neighbourhood', 'A Tsukishima il monjayaki (pastella cotta sulla piastra), a Ryogoku il chanko nabe (lo stufato dei lottatori di sumo). L’unagi (anguilla) a Tokyo si apre sul dorso.', 'In Tsukishima, monjayaki (batter cooked on a griddle); in Ryogoku, chanko nabe (the sumo wrestlers’ stew). In Tokyo, unagi (eel) is opened along the back.'),
+      P('Dolci e vita gastronomica', 'Sweets and food life', 'Tra i dolci: melonpan ad Asakusa, dorayaki a Ueno e anmitsu a Ginza. La vita gastronomica passa dagli izakaya, dai konbini (dove si comprano gli onigiri) e da vicoli come Omoide Yokocho per gli spiedini yakitori.', 'Sweets: melonpan in Asakusa, dorayaki in Ueno and anmitsu in Ginza. Food life revolves around izakaya, konbini (where you buy onigiri) and alleys like Omoide Yokocho for yakitori skewers.'),
+    ] },
+  rio: { city: L('Rio de Janeiro', 'Rio de Janeiro'), country: L('Brasile', 'Brazil'), emoji: '🏖️',
+    culture: [
+      P('Tre anime', 'Three souls', 'La cultura carioca nasce dall’incontro di influenze indigene, africane ed europee e si esprime nella capoeira (accompagnata dal berimbau), nel samba e nella passione per il calcio.', 'Carioca culture was born from the meeting of Indigenous, African and European influences and is expressed through capoeira (accompanied by the berimbau), samba and a passion for football.'),
+      P('I nastri del Bonfim', 'The Bonfim ribbons', 'Tra le tradizioni più diffuse ci sono i nastri del Senhor do Bonfim: si annodano al polso con tre nodi, esprimendo un desiderio per ciascuno.', 'One of the most popular traditions is the Senhor do Bonfim ribbon: it is tied around the wrist with three knots, making a wish for each one.'),
+      P('Cultura all’aperto', 'Open-air culture', 'A Rio la vita culturale si svolge all’aperto, dal mercato di Ipanema fino alla celebre Escadaria Selarón, la scalinata decorata dall’artista Jorge Selarón.', 'In Rio, cultural life happens outdoors, from the Ipanema market to the famous Escadaria Selarón, the staircase decorated by artist Jorge Selarón.'),
+    ],
+    food: [
+      P('La feijoada', 'Feijoada', 'Il piatto nazionale è la feijoada, zuppa di fagioli neri e carne di maiale nata storicamente dal pasto degli schiavi. Si serve il sabato in pentola di terracotta con riso bianco, farofa (farina di manioca tostata di origine indigena) e fette d’arancia.', 'The national dish is feijoada, a black bean and pork stew historically born from the meals of enslaved people. It is served on Saturdays in a clay pot with white rice, farofa (toasted cassava flour of Indigenous origin) and orange slices.'),
+      P('Il rito del churrasco', 'The churrasco ritual', 'Il churrasco (carne allo spiedo) è un rito sociale: nelle churrascarias si usa un cartoncino verde e uno rosso per indicare al cameriere se continuare o fermare le portate.', 'Churrasco (spit-roasted meat) is a social ritual: in churrascarias a green card and a red card tell the waiter whether to keep the courses coming or to stop.'),
+      P('Street food', 'Street food', 'Lo street food include la coxinha (crocchetta di pollo a goccia) e il pastel fritto accompagnato da succo di canna da zucchero, mentre a colazione si mangia il pão de queijo.', 'Street food includes coxinha (a teardrop-shaped chicken croquette) and fried pastel with sugarcane juice, while pão de queijo is eaten for breakfast.'),
+      P('Classici e bevande', 'Classics and drinks', 'Tra i piatti storici: il filé à Osvaldo Aranha (filetto con aglio fritto) e il brigadeiro (dolce di cioccolato e latte condensato). Bevande simbolo: caffè e cachaça, base della caipirinha.', 'Historic dishes include filé à Osvaldo Aranha (fillet with fried garlic) and brigadeiro (a chocolate and condensed milk sweet). Signature drinks: coffee and cachaça, the base of the caipirinha.'),
+    ] },
+  ny: { city: L('New York', 'New York'), country: L('Stati Uniti', 'United States'), emoji: '🗽',
+    culture: [
+      P('Anima musicale', 'A musical soul', 'Un’anima musicale e culturale che ha segnato la storia mondiale con il gospel delle messe ad Harlem e il jazz dei club storici.', 'A musical and cultural soul that has shaped world history with the gospel of Harlem’s church services and the jazz of its historic clubs.'),
+      P('Storia e street art', 'History and street art', 'Il passato rivive negli speakeasy, i bar clandestini del Proibizionismo, mentre l’arte urbana esplode nei murales del Bronx.', 'The past lives on in speakeasies, the hidden bars of Prohibition, while urban art bursts out in the murals of the Bronx.'),
+      P('Natale a New York', 'Christmas in New York', 'Sentitissime le tradizioni natalizie: le luci di Dyker Heights, i mercatini di Bryant Park e la pista di pattinaggio del Rockefeller Center.', 'Christmas traditions are deeply felt: the lights of Dyker Heights, the Bryant Park markets and the Rockefeller Center ice rink.'),
+    ],
+    food: [
+      P('Pizza "a slice"', 'Pizza "by the slice"', 'La cucina racconta le ondate migratorie. La pizza, portata dagli italiani nel 1905 da Gennaro Lombardi a Little Italy, oggi si mangia soprattutto "a slice", a fette grandi.', 'The food tells the story of waves of immigration. Pizza, brought by Italians in 1905 by Gennaro Lombardi in Little Italy, is now eaten mostly "by the slice", in big slices.'),
+      P('Bagel e pastrami', 'Bagels and pastrami', 'Il bagel, arrivato con gli ebrei dell’Europa orientale, viene bollito prima della cottura in forno ed è tipico con formaggio spalmabile e salmone, insieme al panino pastrami on rye (introdotto nel 1888).', 'The bagel, brought by Eastern European Jews, is boiled before baking and typically served with cream cheese and salmon, alongside the pastrami on rye sandwich (introduced in 1888).'),
+      P('Hot dog e brunch', 'Hot dogs and brunch', 'L’hot dog è legato a Coney Island e alla storia di Nathan’s Famous. Completano la tradizione le eggs Benedict per il brunch, la New York cheesecake al forno, il cronut (incrocio tra croissant e donut creato da Dominique Ansel) e i piatti asiatici di Chinatown.', 'The hot dog is tied to Coney Island and the story of Nathan’s Famous. The tradition is completed by eggs Benedict for brunch, baked New York cheesecake, the cronut (a croissant–donut hybrid created by Dominique Ansel) and the Asian dishes of Chinatown.'),
+    ] },
+  chi: { city: L('Chicago', 'Chicago'), country: L('Stati Uniti', 'United States'), emoji: '🌆',
+    culture: [
+      P('Architettura', 'Architecture', 'Celebre per la sua architettura, ammirabile con un tour in barca lungo il fiume tra i grattacieli o visitando la casa-studio di Frank Lloyd Wright a Oak Park.', 'Famous for its architecture, best admired on a boat tour along the river among the skyscrapers or by visiting Frank Lloyd Wright’s home and studio in Oak Park.'),
+      P('Arte e vintage', 'Art and vintage', 'L’Art Institute è uno dei musei più antichi degli USA. La città è anche capitale del vintage, soprattutto nel quartiere di Andersonville, e ospita la domenica lo storico mercato delle pulci di Maxwell Street.', 'The Art Institute is one of the oldest museums in the US. The city is also a vintage capital, especially in Andersonville, and on Sundays hosts the historic Maxwell Street flea market.'),
+    ],
+    food: [
+      P('Deep-dish contro thin crust', 'Deep dish vs thin crust', 'Una cucina dalle radici operaie e immigrate. La deep-dish pizza, nata negli anni ’40 alla Pizzeria Uno, richiede 45 minuti di cottura e vive un’eterna rivalità con la thin crust, la pizza sottile.', 'A cuisine with working-class and immigrant roots. Deep-dish pizza, born in the 1940s at Pizzeria Uno, takes 45 minutes to bake and has an eternal rivalry with thin crust.'),
+      P('Le regole dell’hot dog', 'Hot dog rules', 'Il Chicago-style hot dog nacque durante la Grande Depressione con regole ferree: il würstel è cotto al vapore o bollito e non si usa mai il ketchup. L’Italian beef è manzo a fette sottili nel brodo, ordinato "bagnato" o "asciutto" con giardiniera piccante.', 'The Chicago-style hot dog was born during the Great Depression with strict rules: the sausage is steamed or boiled and ketchup is never used. Italian beef is thinly sliced beef in broth, ordered "wet" or "dry" with spicy giardiniera.'),
+      P('Altri simboli', 'Other icons', 'La salsiccia polacca di Maxwell Street (dal 1939), il panino con bistecca impanata del South Side, i tacos a Pilsen, l’hot pot a Chinatown, i popcorn misti caramello e cheddar e i brownies, nati al Palmer House Hotel.', 'The Maxwell Street Polish sausage (since 1939), the South Side breaded steak sandwich, tacos in Pilsen, hot pot in Chinatown, mixed caramel and cheddar popcorn and brownies, born at the Palmer House Hotel.'),
+    ] },
+  yyz: { city: L('Toronto', 'Toronto'), country: L('Canada', 'Canada'), emoji: '🍁',
+    culture: [
+      P('Città multiculturale', 'A multicultural city', 'Una delle città più multiculturali al mondo: Chinatown, Little Italy, Koreatown, Little Portugal.', 'One of the most multicultural cities in the world: Chinatown, Little Italy, Koreatown, Little Portugal.'),
+      P('Arte e sport', 'Art and sport', 'Il Distillery District, ex area industriale vittoriana, ospita gallerie d’arte; la Graffiti Alley celebra la street art; l’Art Gallery of Ontario espone sculture inuit e l’Hockey Hall of Fame celebra lo sport nazionale.', 'The Distillery District, a former Victorian industrial area, houses art galleries; Graffiti Alley celebrates street art; the Art Gallery of Ontario displays Inuit sculpture and the Hockey Hall of Fame celebrates the national sport.'),
+      P('St. Lawrence Market', 'St. Lawrence Market', 'Con oltre due secoli di storia, il St. Lawrence Market è il cuore gastronomico cittadino.', 'With more than two centuries of history, St. Lawrence Market is the city’s culinary heart.'),
+    ],
+    food: [
+      P('Peameal e poutine', 'Peameal and poutine', 'Il simbolo è il panino con peameal bacon, lombo di maiale non affumicato passato nella farina di mais. La poutine (patatine, formaggio e salsa gravy del Québec) a Toronto diventa "Tdot poutine" con condimenti internazionali come pollo al burro o shawarma.', 'The icon is the peameal bacon sandwich, unsmoked pork loin rolled in cornmeal. Poutine (fries, cheese curds and gravy from Québec) becomes "Tdot poutine" in Toronto, with international toppings like butter chicken or shawarma.'),
+      P('Cucina fusion', 'Fusion food', 'L’immigrazione ha creato piatti fusion come sushi pizza, roti di pollo al burro e patty giamaicani.', 'Immigration created fusion dishes such as sushi pizza, butter chicken roti and Jamaican patties.'),
+      P('Tradizioni antiche', 'Ancient traditions', 'Dalla tradizione antica arrivano il bannock (pane tradizionale indigeno/scozzese) e lo sciroppo d’acero, la cui raccolta fu insegnata dalle popolazioni indigene ai coloni.', 'From ancient tradition come bannock (a traditional Indigenous/Scottish bread) and maple syrup, whose harvesting was taught to settlers by Indigenous peoples.'),
+      P('Dolci e bevande', 'Sweets and drinks', 'Tra i dolci: butter tarts, Beaver Tails e Timbits; tra le bevande: l’ice wine e il Bloody Caesar.', 'Sweets: butter tarts, Beaver Tails and Timbits; drinks: ice wine and the Bloody Caesar.'),
+    ] },
+  bkk: { city: L('Bangkok', 'Bangkok'), country: L('Thailandia', 'Thailand'), emoji: '🛕',
+    culture: [
+      P('Spiritualità quotidiana', 'Everyday spirituality', 'La spiritualità guida la quotidianità: si offrono fiori freschi agli spiriti, ci si toglie le scarpe nei templi e si incontrano monaci in tunica color zafferano. Esistono almeno 13 sfumature diverse di sorriso thailandese.', 'Spirituality guides daily life: fresh flowers are offered to the spirits, shoes come off in temples and you meet monks in saffron robes. There are at least 13 different kinds of Thai smile.'),
+      P('Feste e templi', 'Festivals and temples', 'A novembre si celebra il Loy Krathong con lanterne galleggianti sui canali. Il Grand Palace (1782) segna la storia della dinastia Chakri, mentre il tempio Wat Pho ospita la prima scuola di massaggio tradizionale thai.', 'In November, Loy Krathong is celebrated with floating lanterns on the canals. The Grand Palace (1782) marks the history of the Chakri dynasty, while Wat Pho temple houses the first school of traditional Thai massage.'),
+      P('La Venezia d’Oriente', 'The Venice of the East', 'I canali di Thonburi, la "Venezia d’Oriente", conservano i mercati galleggianti.', 'The canals of Thonburi, the "Venice of the East", preserve the floating markets.'),
+    ],
+    food: [
+      P('Street food', 'Street food', 'Lo street food dei mercati notturni è il cuore gastronomico. Il pad thai (noodles con gamberetti e tamarindo) è patrimonio nazionale, affiancato da som tam (insalata di papaya verde), pad kra pao (basilico e peperoncino) e khao pad (riso fritto).', 'Night-market street food is the culinary heart. Pad thai (noodles with shrimp and tamarind) is a national treasure, alongside som tam (green papaya salad), pad kra pao (holy basil and chilli) and khao pad (fried rice).'),
+      P('Zuppe e curry', 'Soups and curries', 'Tra le zuppe: tom yum kung (piccante ai gamberi) e tom kha kai (pollo e latte di cocco), oltre al delicato massaman curry.', 'Soups include tom yum kung (spicy prawn) and tom kha kai (chicken and coconut milk), plus the mild massaman curry.'),
+      P('Galateo a tavola', 'Table etiquette', 'Si ordinano piatti da condividere, accompagnati dal proprio riso per mitigare il piccante; si usano forchetta e cucchiaio (le bacchette solo per i noodles) e si mangia con la mano destra.', 'Dishes are ordered to share, each with your own rice to tame the heat; you use a fork and spoon (chopsticks only for noodles) and eat with your right hand.'),
+      P('Dolci', 'Sweets', 'Mango sticky rice e khanom krok al cocco.', 'Mango sticky rice and coconut khanom krok.'),
+    ] },
+  adl: { city: L('Adelaide', 'Adelaide'), country: L('Australia', 'Australia'), emoji: '🦘',
+    culture: [
+      P('Una colonia di uomini liberi', 'A colony of free settlers', 'Fondata nel 1836 come colonia di uomini liberi, a differenza di altre città australiane nate come colonie penali, Adelaide prende il nome dalla regina Adelaide.', 'Founded in 1836 as a colony of free settlers, unlike other Australian cities born as penal colonies, Adelaide takes its name from Queen Adelaide.'),
+      P('Multiculturale, con radici native', 'Multicultural, with native roots', 'Dopo una stagione progressista negli anni Settanta, oggi offre un’atmosfera multiculturale, con una forte comunità italiana, ed è attenta alle radici native: prima delle cerimonie pubbliche si riconosce la terra tradizionale del popolo Kaurna.', 'After a progressive season in the 1970s, today it has a multicultural atmosphere, with a strong Italian community, and is mindful of its native roots: before public ceremonies, the traditional land of the Kaurna people is acknowledged.'),
+      P('Arte aborigena', 'Aboriginal art', 'Il South Australian Museum ospita la più grande collezione al mondo di manufatti aborigeni, mentre il centro culturale Tandanya presenta la dot art.', 'The South Australian Museum holds the world’s largest collection of Aboriginal artefacts, while the Tandanya cultural centre showcases dot art.'),
+      P('North Terrace e Glenelg', 'North Terrace and Glenelg', 'Il cuore culturale è North Terrace, con musei, biblioteca e università, mentre la località balneare di Glenelg si raggiunge in mezz’ora di tram.', 'The cultural heart is North Terrace, with museums, the library and the university, while the seaside suburb of Glenelg is half an hour away by tram.'),
+    ],
+    food: [
+      P('La pie floater', 'The pie floater', 'Il piatto più popolare è la pie floater: un pasticcio di carne servito capovolto in una ciotola di zuppa di piselli con ketchup.', 'The most popular dish is the pie floater: a meat pie served upside down in a bowl of pea soup with ketchup.'),
+      P('Dal mare', 'From the sea', 'Sulle spiagge di Henley e Glenelg si mangia il merlano King George, grigliato o impanato con patatine, affiancato dalle ostriche di Coffin Bay e dai formaggi delle Adelaide Hills.', 'On the beaches of Henley and Glenelg you eat King George whiting, grilled or crumbed with chips, alongside Coffin Bay oysters and cheeses from the Adelaide Hills.'),
+      P('Dolci e mercati', 'Sweets and markets', 'Tra i dolci: il Kitchener bun (panino dolce con panna e marmellata di lamponi) e il cioccolato storico di Haigh’s, dal 1915. L’immigrazione vietnamita ha portato il bánh mì, mentre l’Adelaide Central Market è il tempio dei prodotti freschi.', 'Sweets: the Kitchener bun (a sweet bun with cream and raspberry jam) and historic Haigh’s chocolate, made since 1915. Vietnamese immigration brought the bánh mì, while the Adelaide Central Market is the temple of fresh produce.'),
+      P('Ingredienti nativi e vini', 'Native ingredients and wines', 'Lo chef Jock Zonfrillo ha valorizzato ingredienti aborigeni come la carne di canguro e le formiche verdi; nell’outback si grigliano anche emu e cammello. La regione è celebre per i vini Shiraz della Barossa Valley e Riesling della Clare Valley.', 'Chef Jock Zonfrillo championed Aboriginal ingredients such as kangaroo meat and green ants; in the outback, emu and camel are grilled too. The region is famous for Barossa Valley Shiraz and Clare Valley Riesling.'),
+    ] },
+  dxb: { city: L('Dubai', 'Dubai'), country: L('Emirati Arabi Uniti', 'United Arab Emirates'), emoji: '🕌',
+    culture: [
+      P('Ospitalità sacra', 'Sacred hospitality', 'L’ospitalità è un valore sacro: gli ospiti vengono accolti nel majlis, il luogo d’incontro tradizionale, con datteri e gahwa, il caffè arabo aromatizzato con cardamomo, chiodi di garofano, cumino e zafferano, versato dalla caffettiera dallah nelle tazzine finjaan.', 'Hospitality is a sacred value: guests are welcomed in the majlis, the traditional meeting place, with dates and gahwa, Arabic coffee flavoured with cardamom, cloves, cumin and saffron, poured from the dallah pot into small finjaan cups.'),
+      P('Tradizione beduina', 'Bedouin tradition', 'La tradizione beduina vive nella poesia, nella falconeria, nelle corse dei cammelli e nella danza al-ayyala, con uomini in fila che muovono bastoni al ritmo dei tamburi.', 'Bedouin tradition lives on in poetry, falconry, camel racing and the al-ayyala dance, with men in rows moving sticks to the rhythm of drums.'),
+      P('Il calendario islamico', 'The Islamic calendar', 'La vita segue il calendario islamico, che culmina nel Ramadan, con il pasto serale dell’iftar, e nella festa di Eid al-Fitr.', 'Life follows the Islamic calendar, culminating in Ramadan, with the evening iftar meal, and the Eid al-Fitr festival.'),
+      P('La Dubai storica', 'Historic Dubai', 'Il volto storico si scopre nel quartiere di Al Fahidi lungo il Creek, con le sue torri del vento, attraversando l’acqua sulle barche tradizionali abra tra il souk dell’oro e quello delle spezie.', 'The city’s historic face is in the Al Fahidi district along the Creek, with its wind towers, crossing the water on traditional abra boats between the gold souk and the spice souk.'),
+    ],
+    food: [
+      P('Piatti delle feste', 'Festive dishes', 'Una cucina dalle radici beduine e mediorientali. Nelle grandi feste si serve il cammello intero farcito di agnello e pecora; durante il Ramadan si prepara l’harees, zuppa di grano e carne cotta lentamente con spezie.', 'A cuisine with Bedouin and Middle Eastern roots. At big celebrations a whole camel stuffed with lamb and mutton is served; during Ramadan, harees is prepared, a wheat and meat porridge slow-cooked with spices.'),
+      P('Colazione e stufati', 'Breakfast and stews', 'A colazione, nei giorni di festa, si mangia il balaleet (vermicelli dolci allo zafferano e acqua di rose con frittata), mentre il fareed è uno stufato servito con il pane sottile rgaag.', 'On festive mornings, breakfast is balaleet (sweet vermicelli with saffron and rose water, topped with an omelette), while fareed is a stew served with thin rgaag bread.'),
+      P('Sapori di tutti i giorni', 'Everyday flavours', 'Diffusissimi anche shawarma, falafel, tabbouleh, kabsa, machboos (riso con carne), khuzi, margoogat e i dolci fritti luqaimat, insieme ai datteri pregiati.', 'Also widespread are shawarma, falafel, tabbouleh, kabsa, machboos (rice with meat), khuzi, margoogat and the fried luqaimat sweets, along with fine dates.'),
+      P('Bur Dubai e festival', 'Bur Dubai and festivals', 'Bur Dubai offre ottimi ristoranti indiani e a marzo si tiene il festival Taste of Dubai.', 'Bur Dubai offers excellent Indian restaurants, and in March the Taste of Dubai festival takes place.'),
+    ] },
+  rom: { city: L('Roma', 'Rome'), country: L('Italia', 'Italy'), emoji: '🏛️',
+    culture: [
+      P('Una città stratificata', 'A layered city', 'Una città stratificata dove la storia affiora anche nel sottosuolo, come nelle catacombe e nei templi mitraici di San Clemente.', 'A layered city where history surfaces even underground, as in the catacombs and the Mithraic temples beneath San Clemente.'),
+      P('Simboli e riti', 'Symbols and rituals', 'Tra i simboli e i riti: il lancio della moneta nella Fontana di Trevi, l’oculo aperto del Pantheon, Piazza Navona e il Campidoglio di Michelangelo.', 'Among its symbols and rituals: tossing a coin into the Trevi Fountain, the open oculus of the Pantheon, Piazza Navona and Michelangelo’s Campidoglio.'),
+      P('Leggende e usanze', 'Legends and customs', 'Leggende e usanze popolari vivono nella Bocca della Verità, nella statua parlante di Pasquino, nel colpo di cannone a mezzogiorno dal Gianicolo, nella vista di San Pietro dal buco della serratura dell’Aventino e nei "nasoni", le fontanelle di ghisa da cui si beve tappando il beccuccio.', 'Legends and popular customs live on in the Mouth of Truth, the "talking statue" of Pasquino, the midday cannon shot from the Janiculum, the view of St Peter’s through the Aventine keyhole and the "nasoni", cast-iron fountains you drink from by blocking the spout.'),
+      P('L’anima dei quartieri', 'The soul of the neighbourhoods', 'Ogni quartiere ha la sua anima: Trastevere con il mercato di Porta Portese, il Ghetto ebraico, Testaccio con il Monte dei Cocci e Monti, l’antica Suburra. Tra i riti stagionali ci sono il mercatino della Befana, i carciofi a febbraio e l’aperitivo serale con i vini dei Castelli Romani, Frascati e Cesanese.', 'Each neighbourhood has its own soul: Trastevere with the Porta Portese market, the Jewish Ghetto, Testaccio with Monte dei Cocci, and Monti, the ancient Suburra. Seasonal rituals include the Befana Christmas market, artichokes in February and the evening aperitivo with Castelli Romani wines, Frascati and Cesanese.'),
+    ],
+    food: [
+      P('Tradizione giudaico-romanesca', 'Roman-Jewish tradition', 'Una cucina semplice, contadina e profondamente intrecciata con la tradizione ebraico-romanesca, attiva dal II secolo a.C., il cui simbolo sono i carciofi alla giudia fritti interi. Le radici pastorali emergono nell’abbacchio scottadito, mangiato rigorosamente con le mani.', 'A simple, rustic cuisine deeply intertwined with the Roman-Jewish tradition, present since the 2nd century BC, whose symbol is carciofi alla giudia, whole fried artichokes. Pastoral roots show in abbacchio scottadito, lamb chops eaten strictly with your hands.'),
+      P('I primi iconici', 'The iconic pastas', 'Carbonara (solo guanciale, uova e pecorino), cacio e pepe, gricia e amatriciana. Tipica è anche la cucina del quinto quarto: trippa, coda alla vaccinara e rigatoni con la pajata.', 'Carbonara (only guanciale, eggs and pecorino), cacio e pepe, gricia and amatriciana. Also typical is "quinto quarto" offal cooking: tripe, coda alla vaccinara oxtail and rigatoni con la pajata.'),
+      P('Street food storico', 'Historic street food', 'Supplì al telefono, pizza al taglio, panino con la porchetta, filetti di baccalà e fiori di zucca fritti.', 'Supplì al telefono, pizza al taglio, porchetta sandwiches, fried salt-cod fillets and fried courgette flowers.'),
+      P('Dolci', 'Sweets', 'Il maritozzo con la panna, il tiramisù, la crostata di ricotta e visciole del Ghetto e, d’estate, la grattachecca: ghiaccio tritato con sciroppo.', 'Maritozzo with cream, tiramisù, the Ghetto’s ricotta and sour-cherry tart and, in summer, grattachecca: shaved ice with syrup.'),
+    ] },
+};
+/* Regola di routing: la guida mostra SEMPRE la città di ARRIVO del volo
+   (es. AZ 793 Tokyo - Roma -> Roma · EK 098 Roma - Dubai -> Dubai · EK 440 -> Adelaide) */
+const CULTURE_BY_CITY = {
+  'new york': 'ny', 'newark (new york)': 'ny', 'rio de janeiro': 'rio', 'chicago': 'chi', 'toronto': 'yyz',
+  'bangkok': 'bkk', 'tokyo': 'tyo', 'adelaide': 'adl', 'dubai': 'dxb', 'roma': 'rom', 'boston': 'bos',
+};
+/* Boston (EK 237 Dubai - Boston) */
+CULTURE.bos = { city: L('Boston', 'Boston'), country: L('Stati Uniti', 'United States'), emoji: '🦞',
+  culture: [
+    P('Culla della Rivoluzione Americana', 'Cradle of the American Revolution',
+      'Boston è una delle città più antiche e storiche degli Stati Uniti, protagonista dell’indipendenza americana, dal Boston Tea Party alla battaglia di Bunker Hill. Il modo migliore per esplorarla è seguire il Freedom Trail, un percorso di 4 km segnato da mattoni rossi sul marciapiede che collega 16 siti storici, tra cui Boston Common, la Old North Church e Faneuil Hall.',
+      'Boston is one of the oldest and most historic cities in the United States, at the heart of American independence, from the Boston Tea Party to the Battle of Bunker Hill. The best way to explore it is the Freedom Trail, a 4 km route marked by red bricks on the pavement that links 16 historic sites, including Boston Common, the Old North Church and Faneuil Hall.'),
+    P('Atenei e quartieri storici', 'Universities and historic neighbourhoods',
+      'Sull’altra sponda del fiume Charles, a Cambridge, sorgono due delle università più prestigiose al mondo: Harvard, fondata nel 1636, e il MIT. In città spiccano l’eleganza vittoriana di Beacon Hill, con i vicoli acciottolati illuminati da lampioni a gas, la Boston Public Library e la tradizione sportiva dei Boston Red Sox nello storico stadio di Fenway Park.',
+      'Across the Charles River, in Cambridge, stand two of the world’s most prestigious universities: Harvard, founded in 1636, and MIT. In the city, look out for the Victorian elegance of Beacon Hill, with its cobbled lanes lit by gas lamps, the Boston Public Library and the sporting tradition of the Boston Red Sox at historic Fenway Park.'),
+  ],
+  food: [
+    P('I tesori dell’Atlantico', 'Treasures of the Atlantic',
+      'La gastronomia di Boston è legata al mare del New England. Il piatto simbolo è il Lobster Roll, un panino morbido imburrato e tostato ripieno di polpa d’astice del Maine, servito freddo con maionese e sedano oppure caldo con burro fuso. Immancabile anche la New England Clam Chowder, zuppa densa e cremosa di vongole, patate, pancetta e panna, spesso servita dentro una pagnotta di pane sourdough scavata.',
+      'Boston’s food is tied to the New England sea. The signature dish is the Lobster Roll, a soft buttered and toasted bun filled with Maine lobster meat, served cold with mayonnaise and celery or warm with melted butter. Not to be missed is New England Clam Chowder, a thick, creamy soup of clams, potatoes, bacon and cream, often served in a hollowed-out sourdough bread bowl.'),
+    P('Tradizione storica e dolci iconici', 'Historic tradition and iconic sweets',
+      'Al Quincy Market e nei ristoranti storici, come la Union Oyster House, il ristorante più antico d’America, si gustano ostriche fresche, i Boston Baked Beans (fagioli stufati lentamente con melassa, che valsero alla città il soprannome di "Beantown") e la Boston Cream Pie, dessert ufficiale del Massachusetts: due strati di pan di Spagna farciti con crema pasticcera e ricoperti da una glassa lucida al cioccolato.',
+      'At Quincy Market and in historic restaurants such as the Union Oyster House, America’s oldest restaurant, you can enjoy fresh oysters, Boston Baked Beans (beans slow-cooked with molasses, which earned the city the nickname "Beantown") and Boston Cream Pie, the official dessert of Massachusetts: two layers of sponge cake filled with custard and topped with a glossy chocolate glaze.'),
+  ] };
+const cultureKey = flight => flight ? CULTURE_BY_CITY[flight.route.split(' - ')[1].toLowerCase()] || null : null;
+
+/* Fotografie reali (Unsplash, licenza Unsplash) per ogni destinazione:
+   hero = foto della città · culture / food = foto del tab, con didascalia IT/EN.
+   Il valore è l'id della foto su images.unsplash.com (unsplash.com/photos/...). */
+const CULTURE_PHOTOS = {
+  tyo: { hero: ['1513407030348-c983a97b98d8', L('La Tokyo Tower e lo skyline al crepuscolo', 'Tokyo Tower and the skyline at dusk')],
+    culture: ['1765035058192-edd7ee3e0df0', L('La cerimonia del tè, in kimono', 'The tea ceremony, in kimono')],
+    food: ['1617196034796-73dfa7b1fd56', L('Nigiri di sushi in stile Edomae', 'Edomae-style nigiri sushi')] },
+  rio: { hero: ['1483729558449-99ef09a8c325', L('Il Pan di Zucchero e la baia di Guanabara', 'Sugarloaf Mountain and Guanabara Bay')],
+    culture: ['1626568941852-70bc179e493e', L('L’Escadaria Selarón, nel quartiere di Lapa', 'The Escadaria Selarón, in the Lapa district')],
+    food: ['1555939594-58d7cb561ad1', L('Carni alla brace del churrasco', 'Churrasco grilled meats')] },
+  ny: { hero: ['1499092346589-b9b6be3e94b2', L('Lo skyline di Manhattan e il ponte di Brooklyn', 'The Manhattan skyline and Brooklyn Bridge')],
+    culture: ['1781446989517-89a3c18b1b29', L('Musica dal vivo in un jazz club', 'Live music in a jazz club')],
+    food: ['1779832291336-bdd93c5d0bcd', L('La pizza "a slice", a fette grandi', 'Pizza "by the slice"')] },
+  chi: { hero: ['1477959858617-67f85cf4f1df', L('Lo skyline di Chicago', 'The Chicago skyline')],
+    culture: ['1787371108252-c009ab681878', L('Tour in barca tra i grattacieli sul fiume Chicago', 'Boat tour among the skyscrapers on the Chicago River')],
+    food: ['1765933613028-63223082b4ff', L('Una fetta di deep-dish pizza filante', 'A gooey slice of deep-dish pizza')] },
+  yyz: { hero: ['1517935706615-2717063c2225', L('La CN Tower e il centro di Toronto', 'The CN Tower and downtown Toronto')],
+    culture: ['1759937237946-078ec0037f02', L('Gooderham & Worts, nel Distillery District', 'Gooderham & Worts, in the Distillery District')],
+    food: ['1647482770207-4e8f5ba7b33e', L('Poutine: patatine, formaggio e gravy', 'Poutine: fries, cheese curds and gravy')] },
+  bkk: { hero: ['1762950297550-1d8d7cce12ae', L('Wat Arun al tramonto', 'Wat Arun at sunset')],
+    culture: ['1598188475294-2359dda7c791', L('Tetti e decorazioni dorate di un tempio buddista', 'Golden roofs and ornaments of a Buddhist temple')],
+    food: ['1637806930600-37fa8892069d', L('Pad thai con germogli ed erba cipollina', 'Pad thai with bean sprouts and chives')] },
+  adl: { hero: ['1677893111398-0ebb0ed2aa85', L('Adelaide vista dalle colline', 'Adelaide seen from the hills')],
+    culture: ['1718001709528-16e25d2fcf10', L('Tramonto sul pontile, sulla costa di Adelaide', 'Sunset over the jetty on the Adelaide coast')],
+    food: ['1712645376049-a8d414d4a364', L('Un calice di rosso, come lo Shiraz della Barossa Valley', 'A glass of red, like Barossa Valley Shiraz')] },
+  dxb: { hero: ['1512453979798-5ea266f8880c', L('Il Burj Khalifa e lo skyline di Dubai', 'The Burj Khalifa and the Dubai skyline')],
+    culture: ['1565677916056-dfb75e7aa408', L('Le barche tradizionali abra sul Creek', 'Traditional abra boats on the Creek')],
+    food: ['1696950169170-a433c9eefac4', L('Riso speziato con carne, nello stile della kabsa', 'Spiced rice with meat, kabsa style')] },
+  rom: { hero: ['1552832230-c0197dd311b5', L('Il Colosseo', 'The Colosseum')],
+    culture: ['1525874684015-58379d421a52', L('La Fontana di Trevi', 'The Trevi Fountain')],
+    food: ['1633337474564-1d9478ca4e2e', L('Spaghetti alla carbonara con guanciale', 'Spaghetti carbonara with guanciale')] },
+  bos: { hero: ['1764131648259-eda1d4bcfe0a', L('Barca a vela davanti allo skyline di Boston al tramonto', 'A sailboat in front of the Boston skyline at sunset')],
+    culture: ['1599136115254-f3fa567872ae', L('Mattoni rossi e bandiere nel centro storico', 'Red brick and flags in the historic centre')],
+    food: ['1751298467221-bb1b0d298101', L('Il Lobster Roll', 'The Lobster Roll')] },
+};
+const unsplashUrl = (id, w) => `https://images.unsplash.com/photo-${id}?w=${w}&q=80&auto=format&fit=crop`;
+
+/* Foto dentro le singole card di testo: CARD_PHOTOS[città][culture|food][indice card] = [{ src | id, cap }]
+   src = file locale in prototipo-app/foto (foto fornite per la tesi) · id = foto Unsplash */
+const CARD_PHOTOS = {
+  bos: {
+    culture: {
+      0: [{ id: '1599136115254-f3fa567872ae', cap: L('Mattoni rossi e bandiere nel centro storico', 'Red brick and flags in the historic centre') }],
+      1: [{ id: '1766381854360-e4ab2f8f7291', cap: L('Vicoli acciottolati e case in mattoni, nello stile di Beacon Hill', 'Cobbled lanes and brick houses, in the Beacon Hill style') }],
+    },
+    food: {
+      0: [{ id: '1751298467221-bb1b0d298101', cap: L('Il Lobster Roll', 'The Lobster Roll') },
+        { id: '1696824818288-a5cc5a93b6e0', cap: L('Zuppa cremosa servita con il pane', 'Creamy chowder served with bread') }],
+      1: [{ id: '1729269524124-1645db0b0ff5', cap: L('Ostriche fresche con limone', 'Fresh oysters with lemon') },
+        { id: '1597034722810-e1777c13f1a0', cap: L('Una fetta di torta alla crema', 'A slice of cream pie') }],
+    },
+  },
+  tyo: {
+    culture: {
+      0: [{ src: 'foto/tyo-genkan.png', cap: L('L’usanza di togliersi le scarpe all’ingresso', 'The custom of taking off your shoes at the entrance') }],
+      1: [{ src: 'foto/tyo-inchino.webp', cap: L('Il saluto tradizionale e il rispetto reciproco', 'The traditional greeting and mutual respect') }],
+      2: [{ src: 'foto/tyo-ryokan.jpg', cap: L('Una stanza di ryokan, tra tatami e shōji', 'A ryokan room, with tatami and shōji') }],
+    },
+    food: {
+      0: [{ src: 'foto/tyo-sashimi.jpg', cap: L('Sashimi: il pesce crudo della tradizione Edo', 'Sashimi: raw fish from the Edo tradition') }],
+      1: [{ src: 'foto/tyo-ramen.jpg', cap: L('Una ciotola di ramen fumante', 'A steaming bowl of ramen') }],
+      2: [{ src: 'foto/tyo-unagi.jpg', cap: L('Unagi glassata su riso', 'Glazed unagi over rice') }],
+      3: [{ src: 'foto/tyo-dorayaki.jpg', cap: L('Dorayaki al matcha', 'Matcha dorayaki') }],
+    },
+  },
+  ny: {
+    culture: {
+      0: [{ src: 'foto/ny-jazz.webp', cap: L('Sassofono e chitarra: il jazz dal vivo dei club storici', 'Sax and guitar: live jazz in the historic clubs') }],
+      1: [{ src: 'foto/ny-street-food.webp', cap: L('I carretti dello street food, parte del paesaggio urbano', 'Street food carts, part of the cityscape') }],
+      2: [{ src: 'foto/ny-rockefeller.webp', cap: L('L’albero di Natale del Rockefeller Center', 'The Rockefeller Center Christmas tree') }],
+    },
+    food: {
+      0: [{ id: '1779832291336-bdd93c5d0bcd', cap: L('La pizza "a slice"', 'Pizza "by the slice"') }],
+      1: [{ src: 'foto/ny-bagel.webp', cap: L('Un bagel farcito da passeggio', 'A loaded bagel to go') }],
+      2: [{ src: 'foto/ny-hotdog.webp', cap: L('Hot dog con senape, ketchup e cipolle', 'Hot dogs with mustard, ketchup and onions') }],
+    },
+  },
+};
+
+/* Foto con caricamento morbido e fallback elegante: sotto c'è sempre il gradiente
+   della compagnia; se la foto non arriva (offline, errore) resta il gradiente con `fallback`. */
+function Photo({ id, src, alt, w = 900, className = '', style, fallback = null, children }) {
+  const [state, setState] = useState('loading');
+  useEffect(() => { setState('loading'); }, [id, src]);
+  const pos = /\b(absolute|fixed)\b/.test(className) ? '' : 'relative ';
+  return (
+    <div className={pos + 'overflow-hidden ' + className} style={{ background: 'linear-gradient(155deg, var(--air) 0%, var(--air-dark) 100%)', ...style }}>
+      {state === 'loading' && <div className="absolute inset-0 bg-white/10 animate-pulse" />}
+      {state === 'error' && fallback}
+      {state !== 'error' && (
+        <img src={src || unsplashUrl(id, w)} alt={alt} loading="lazy" decoding="async" draggable={false}
+          onLoad={() => setState('ok')} onError={() => setState('error')}
+          className={'absolute inset-0 w-full h-full object-cover transition-opacity duration-700 ' + (state === 'ok' ? 'opacity-100' : 'opacity-0')} />
+      )}
+      {children}
+    </div>
+  );
+}
+
+function DestinationGrid({ onPick }) {
+  const { tx } = useI18n();
+  return (
+    <div className="grid grid-cols-3 gap-2.5">
+      {Object.entries(CULTURE).map(([k, d]) => (
+        <button key={k} onClick={() => onPick(k)} className="relative h-[124px] rounded-[22px] overflow-hidden text-left active:scale-[.98] transition shadow-[0_14px_28px_-18px_rgba(10,47,79,.6)]">
+          <Photo id={CULTURE_PHOTOS[k].hero[0]} alt={tx(CULTURE_PHOTOS[k].hero[1])} w={360} className="absolute inset-0"
+            fallback={<span className="absolute right-2.5 top-2 text-[26px]">{d.emoji}</span>} />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a2f4f]/85 via-[#0a2f4f]/15 to-transparent" />
+          <div className="absolute inset-x-3 bottom-2.5 text-white">
+            <div className="font-display font-bold text-[14.5px] leading-tight">{tx(d.city)}</div>
+            <div className="text-[11px] text-white/75 leading-tight mt-0.5">{tx(d.country)}</div>
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+function CultureScreen({ flight, onGoSearch }) {
+  const { t, tx, rt } = useI18n();
+  const [preview, setPreview] = useState(null);
+  const [tab, setTab] = useState(0);
+  const flightKey = cultureKey(flight);
+  const key = preview || flightKey;
+  useEffect(() => { setTab(0); }, [key]);
+  const a = AIRLINES[flight ? flight.airlineId : 'ita'];
+
+  if (!key) {
+    return (
+      <div className="enter">
+        <Eyebrow>{t('cultEyebrow')}</Eyebrow>
+        <h1 className="font-display font-extrabold text-[46px] leading-[1.04] tracking-[-0.04em]">{t('cultTitle')}<span className="text-[var(--azure)]">.</span></h1>
+        <div className="glass mt-7 p-7 text-center">
+          <span className="mx-auto w-16 h-16 rounded-[20px] flex items-center justify-center text-white" style={{ background: 'linear-gradient(135deg, var(--air), var(--air-dark))' }}><Icon name="compass" size={30} /></span>
+          <h2 className="font-display font-bold text-[23px] mt-5 leading-tight">{flight ? t('cultSoonT', { c: rt(flight.to.city) }) : t('cultLockT')}</h2>
+          <p className="text-[15.5px] text-[var(--muted)] mt-3 leading-snug">{flight ? t('cultSoonD') : t('cultLockD')}</p>
+          {!flight && <div className="mt-6"><NavyButton icon="ticket" onClick={onGoSearch}>{t('cultGo')}</NavyButton></div>}
+        </div>
+        <div className="mt-7 mb-3 px-1 text-[12px] font-bold tracking-[.14em] uppercase text-[#8ea3b8]">{t('cultPreview')}</div>
+        <DestinationGrid onPick={setPreview} />
+      </div>
+    );
+  }
+
+  const d = CULTURE[key];
+  const ph = CULTURE_PHOTOS[key];
+  const items = tab === 0 ? d.culture : d.food;
+  const tabPhoto = tab === 0 ? ph.culture : ph.food;
+  const cardPhotos = (CARD_PHOTOS[key] || {})[tab === 0 ? 'culture' : 'food'] || {};
+  const hasCardPhotos = Object.keys(cardPhotos).length > 0; // con le foto nelle card la foto di apertura del tab non serve
+  return (
+    <div className="enter" key={key}>
+      {preview && <BackLink onClick={() => setPreview(null)}>{t('backDest')}</BackLink>}
+      <Eyebrow>{preview ? t('previewBadge') + ' · ' + t('cultEyebrow') : t('yourDest')}</Eyebrow>
+      {/* Hero della destinazione: foto panoramica con velatura per la leggibilità */}
+      <Photo id={ph.hero[0]} alt={tx(ph.hero[1])} w={900} className="rounded-[34px] text-white min-h-[300px] flex flex-col justify-end p-7"
+        style={{ boxShadow: '0 30px 50px -30px rgba(10,47,79,.8)' }}
+        fallback={<span className="absolute right-6 top-6 text-[54px] leading-none" style={{ filter: 'drop-shadow(0 8px 12px rgba(0,0,0,.25))' }}>{d.emoji}</span>}>
+        <div className="absolute inset-0 bg-gradient-to-t from-[#06223d]/90 via-[#06223d]/35 to-[#06223d]/5" />
+        <div className="text-[13px] font-bold tracking-[.16em] uppercase text-white/80 relative">{tx(d.country)}</div>
+        <h1 className="font-display font-extrabold text-[44px] leading-[1.02] tracking-[-0.04em] mt-2 relative" style={{ textShadow: '0 4px 18px rgba(0,0,0,.3)' }}>{tx(d.city)}</h1>
+        {flight && !preview && (
+          <div className="mt-5 self-start inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/25 backdrop-blur-md pl-1.5 pr-4 py-1.5 relative">
+            <AirlineLogo airline={a} size={26} /><span className="text-[13.5px] font-semibold">{flight.code} · {rt(flight.route)}</span>
+          </div>
+        )}
+      </Photo>
+      <div className="mt-5 glass-pill rounded-full p-1.5 flex">
+        {[[t('cultTab1'), 'compass'], [t('cultTab2'), 'utensils']].map(([x, ic], i) => (
+          <button key={x} onClick={() => setTab(i)} className={'flex-1 h-11 rounded-full text-[13.5px] font-semibold transition-all inline-flex items-center justify-center gap-1.5 ' + (tab === i ? 'text-white shadow' : 'text-[var(--muted)]')}
+            style={tab === i ? { background: 'var(--air)' } : undefined}><Icon name={ic} size={15} />{x}</button>
+        ))}
+      </div>
+      <div key={tab} className="enter mt-5 space-y-3.5">
+        {/* Foto contestuale del tab: ciò di cui parla il testo */}
+        {!hasCardPhotos && <figure className="glass !rounded-[26px] p-2 m-0">
+          <Photo id={tabPhoto[0]} alt={tx(tabPhoto[1])} w={800} className="h-[220px] rounded-[20px]"
+            fallback={<span className="absolute inset-0 flex items-center justify-center text-white/90"><Icon name={tab === 0 ? 'compass' : 'utensils'} size={40} stroke={1.6} /></span>}>
+            <span className="absolute left-3 top-3 rounded-full bg-white/85 backdrop-blur px-3 py-1 text-[10.5px] font-bold tracking-[.12em] uppercase" style={{ color: 'var(--air)' }}>
+              {tab === 0 ? t('cultTab1') : t('cultTab2')}
+            </span>
+          </Photo>
+          <figcaption className="px-3 pt-2.5 pb-1.5 text-[13.5px] font-medium text-[#3b556f] flex items-center gap-2">
+            <Icon name="sparkles" size={13} className="shrink-0" style={{ color: 'var(--air)' }} />{tx(tabPhoto[1])}
+          </figcaption>
+        </figure>}
+        {items.map((it, i) => (
+          <div key={i} className="glass !rounded-[26px] p-5">
+            <div className="flex items-center gap-3">
+              <span className="w-9 h-9 rounded-full font-display font-bold text-[13px] flex items-center justify-center shrink-0 tile" style={{ color: 'var(--air)' }}>{String(i + 1).padStart(2, '0')}</span>
+              <span className="font-display font-bold text-[18px] leading-tight">{tx(it.h)}</span>
+            </div>
+            <p className="text-[15.5px] text-[#3b556f] leading-relaxed mt-3">{tx(it.p)}</p>
+            {cardPhotos[i] && (
+              <div className={'mt-4 grid gap-2.5 ' + (cardPhotos[i].length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+                {cardPhotos[i].map((f, j) => (
+                  <figure key={j} className="m-0">
+                    <Photo src={f.src} id={f.id} w={700} alt={tx(f.cap)} className={'rounded-2xl ' + (cardPhotos[i].length > 1 ? 'h-[170px]' : 'h-[210px]')}
+                      fallback={<span className="absolute inset-0 flex items-center justify-center text-white/90"><Icon name={tab === 0 ? 'compass' : 'utensils'} size={32} stroke={1.6} /></span>} />
+                    <figcaption className="mt-2 px-1 text-[12.5px] font-medium text-[var(--muted)] leading-snug">{tx(f.cap)}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <p className="text-[12px] text-[#8ea3b8] text-center mt-5">{t('cultFoot')}</p>
+    </div>
+  );
+}
+
+function useScale() {
+  const [s, setS] = useState(1);
+  useEffect(() => {
+    const f = () => setS(Math.min((window.innerHeight - 40) / 984, (window.innerWidth - 24) / 468, 1));
+    f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f);
+  }, []);
+  return s;
+}
+function App() {
+  const scale = useScale();
+  const [lang, setLang] = useState('it');
+  const [tab, setTab] = useState('book');
+  const [step, setStep] = useState('search');            // l'app parte SEMPRE dalla ricerca
+  const [airlineId, setAirlineId] = useState('emirates'); // Emirates di default
+  const [surname, setSurname] = useState('');
+  const [codeInput, setCodeInput] = useState('');
+  const [flight, setFlight] = useState(null);
+  const [flags, setFlags] = useState([]);
+  const [selections, setSelections] = useState({});
+  const [skipped, setSkipped] = useState([]);   // selectedServices: indici dei servizi a cui si rinuncia
+  const [noMeal, setNoMeal] = useState(false);  // No Meal completo
+  const [adds, setAdds] = useState({});
+  const [drinks, setDrinks] = useState([]);
+  const [bookings, setBookings] = useState({});
+  const [locked, setLocked] = useState(false);
+  const [flightView, setFlightView] = useState('nfc');
+  const [nfc, setNfc] = useState(null);
+  const [storyOpen, setStoryOpen] = useState(false); // vista nascosta InEat Story / My InEat Box
+  const timers = useRef([]);
+  useEffect(() => { setStoryOpen(false); }, [tab, flightView]);
+  const scrollRef = useRef(null);
+
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [tab, step, flightView]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  const menu = flight ? MENUS[flight.menu] : null;
+  const keys = menu && !noMeal ? choiceKeys(menu, skipped) : [];
+  const complete = keys.every(k => selections[k] !== undefined);
+  const summary = menu ? buildSummary(menu, selections, adds, flags, drinks, skipped, noMeal) : null;
+  const booking = flight ? bookings[flight.code] : null;
+
+  // In-volo: volo cercato (se della compagnia attiva) oppure volo demo della compagnia
+  const liveFlight = flight && flight.airlineId === airlineId ? flight : lookupFlight(airlineId, DEMO_FLIGHT[airlineId]).flight;
+  const liveBooking = bookings[liveFlight.code];
+  const liveMenu = MENUS[liveFlight.menu];
+  const liveSummary = liveBooking ? liveBooking.summary : buildSummary(liveMenu, demoSelections(liveMenu), {}, [], []);
+  const air = AIRLINES[airlineId];
+
+  const setAirline = id => {
+    if (id === airlineId) return;
+    setAirlineId(id); setFlightView('nfc');
+    if (flight && flight.airlineId !== id) { setStep('search'); setCodeInput(''); }
+  };
+  const onSearch = f => {
+    // Nuovo volo = nuova prenotazione: si azzerano scelte, servizi ed esigenze alimentari
+    if (!flight || f.code !== flight.code) { setSelections({}); setAdds({}); setDrinks([]); setSkipped([]); setNoMeal(false); setFlags([]); setFlightView('nfc'); }
+    setFlight(f); setStep('dashboard');
+  };
+  const confirm = () => {
+    const code = 'IE-' + flight.code.replace(' ', '') + '-' + Math.random().toString(36).slice(2, 5).toUpperCase();
+    setBookings({ ...bookings, [flight.code]: { code, summary, flags } });
+    setStep('success');
+  };
+  const startScan = () => {
+    timers.current.forEach(clearTimeout); setNfc('ready');
+    timers.current = [setTimeout(() => setNfc('reading'), 1500), setTimeout(() => setNfc('done'), 2900), setTimeout(() => { setNfc(null); setFlightView('box'); }, 3900)];
+  };
+  const cancelScan = () => { timers.current.forEach(clearTimeout); setNfc(null); };
+  const showFlightStep = flight && step !== 'search';
+
+  return (
+    <LangCtx.Provider value={lang}>
+      <div className="stage" style={{ width: 468 * scale, height: 984 * scale }}>
+        <div className="phone" style={{ transform: `scale(${scale})` }}>
+          <span className="side-btn" style={{ left: -3, top: 190, height: 34 }} />
+          <span className="side-btn" style={{ left: -3, top: 250, height: 62 }} />
+          <span className="side-btn" style={{ left: -3, top: 326, height: 62 }} />
+          <span className="side-btn" style={{ right: -3, top: 290, height: 100 }} />
+          <span className="side-btn" style={{ right: -3, top: 600, height: 56, opacity: .7 }} />
+          <div className="bezel">
+            <div className="screen" style={{ '--air': air.color, '--air-dark': air.dark, '--blue': air.color }}>
+              <div className="absolute inset-0 overflow-hidden pointer-events-none"><div className="blob b1" /><div className="blob b2" /><div className="blob b3" /><div className="blob b4" /></div>
+              <DynamicIsland nfc={nfc} />
+              <Header lang={lang} setLang={setLang} />
+
+              <div ref={scrollRef} className="absolute inset-0 overflow-y-auto noscroll px-6 pt-[154px] pb-[124px] z-10">
+                {tab === 'book' && <>
+                  {!showFlightStep && <SearchScreen airlineId={airlineId} setAirline={setAirline} surname={surname} setSurname={setSurname} codeInput={codeInput} setCodeInput={setCodeInput} onSearch={onSearch} />}
+                  {showFlightStep && step === 'dashboard' && <DashboardScreen key={flight.code} flight={flight} surname={surname} locked={locked} setLocked={setLocked} booking={booking} onBook={() => setStep('diet')} onBack={() => setStep('search')} />}
+                  {showFlightStep && step === 'diet' && <DietScreen flags={flags} setFlags={f => { setFlags(f); setSelections({}); setAdds({});
+                    // niente alcolici già scelti se il profilo li esclude (Halal, bambini)
+                    if (f.some(k => ['halal', 'baby', 'child'].includes(k))) setDrinks(d => d.filter(x => !ALCOHOL.includes(x.it))); }} onNext={() => setStep('services')} onBack={() => setStep('dashboard')} />}
+                  {showFlightStep && step === 'services' && <MealServiceSelection flight={flight} skipped={skipped} setSkipped={setSkipped} noMeal={noMeal} setNoMeal={setNoMeal}
+                    onBack={() => setStep('diet')} onNext={allOff => { if (allOff) { setNoMeal(true); setStep('confirm'); } else setStep('menu'); }} />}
+                  {showFlightStep && step === 'menu' && <MenuScreen flight={flight} flags={flags} skipped={skipped} selections={selections} setSelections={setSelections} adds={adds} setAdds={setAdds} drinks={drinks} setDrinks={setDrinks} onBack={() => setStep('services')} />}
+                  {showFlightStep && step === 'confirm' && <ConfirmScreen flight={flight} surname={surname} flags={flags} summary={summary} onConfirm={confirm} onBack={() => setStep(noMeal ? 'services' : 'menu')} />}
+                  {showFlightStep && step === 'success' && booking && <SuccessScreen flight={flight} booking={booking} onBack={() => setStep('dashboard')} onFlight={() => { setTab('flight'); setFlightView('nfc'); }} />}
+                </>}
+                {tab === 'flight' && (flightView === 'nfc'
+                  ? <FlightNfcScreen flight={liveFlight} booked={!!liveBooking} onScan={startScan} />
+                  : <BoxScreen flight={liveFlight} summary={liveSummary} flags={liveBooking ? liveBooking.flags : []} booked={!!liveBooking} onBack={() => setFlightView('nfc')} onStory={() => setStoryOpen(true)} />)}
+                {tab === 'culture' && <div style={{ '--blue': 'var(--air)' }}><CultureScreen flight={flight} onGoSearch={() => { setTab('book'); setStep('search'); }} /></div>}
+              </div>
+
+              {tab === 'book' && step === 'menu' && flight && (
+                <div className="absolute inset-x-[20px] bottom-[114px] z-30 glass-menu rounded-[26px] p-2.5 pl-5 flex items-center gap-3 enter">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[13px] font-semibold leading-tight">{complete ? useI18nLabel(lang, 'menuComplete') : useI18nLabel(lang, 'chooseEach')}</div>
+                    <div className="flex gap-1.5 mt-2">{keys.map(k => <span key={k} className={'h-1.5 flex-1 rounded-full transition ' + (selections[k] !== undefined ? 'bg-[var(--air)]' : 'bg-[#cfdce8]')} />)}</div>
+                  </div>
+                  <button disabled={!complete} onClick={() => setStep('confirm')} className="btn-navy h-[48px] px-5 rounded-full font-display font-bold text-[15px] flex items-center gap-2 shrink-0">
+                    {useI18nLabel(lang, 'review')}<Icon name="arrowRight" size={17} />
+                  </button>
+                </div>
+              )}
+
+              <BottomNav tab={tab} setTab={setTab} />
+              <NfcSheet phase={nfc} onCancel={cancelScan} />
+              {storyOpen && tab === 'flight' && <StoryModal flight={liveFlight} airlineId={airlineId} setAirline={setAirline} onClose={() => setStoryOpen(false)} />}
+              <div className="absolute bottom-[8px] left-1/2 -translate-x-1/2 w-[140px] h-[5px] rounded-full bg-[var(--navy)]/60 z-[90]" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </LangCtx.Provider>
+  );
+}
+const useI18nLabel = (lang, k) => STR[k][lang === 'en' ? 1 : 0];
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

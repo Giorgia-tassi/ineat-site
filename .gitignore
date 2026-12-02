@@ -1,0 +1,18 @@
+# dipendenze e build (la build la fa GitHub Actions)
+node_modules/
+dist/
+
+# copie di sicurezza locali (restano solo sul computer)
+backup/
+
+# impostazioni locali dell'editor / di Claude Code
+.claude/
+.vscode/
+
+# sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+*.mp4
