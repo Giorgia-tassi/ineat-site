@@ -124,7 +124,7 @@ File: `public/prototipo-app/ineat-prototipo.html`. Backup prima della revisione:
 
 **E. Volo Attuale e InEat Story**
 - Grande pulsante NFC animato + "Avvicina il tuo smartphone alla Meal Box per scoprire di più" + bottone "Simula scansione NFC". Foglio iOS "Pronto per la scansione" → lettura → "Fatto", con Dynamic Island espansa.
-- Scheda "My InEat Box": box nei colori della compagnia, materiale BioPP, ciclo, sigillo; controlli di sicurezza (es. "Compatibile con le esigenze dichiarate: Senza Glutine" + avviso per le allergie gravi); "Cosa stai mangiando" (pasto prenotato o esempio); invito "Aiutaci a chiudere il cerchio: lascia la box chiusa sul tavolino, il nostro equipaggio la recupererà per il lavaggio e il prossimo volo."
+- Scheda "My InEat Box": box nei colori della compagnia, materiale BioPP, ciclo, sigillo; controlli di sicurezza (es. "Compatibile con le esigenze dichiarate: Senza Glutine" + avviso per le allergie gravi); "Cosa stai mangiando" (pasto prenotato o esempio); invito "Aiutaci a chiudere il cerchio: lascia la box chiusa sul tavolino, il nostro equipaggio la recupererà."
 - Pulsante discreto "Scopri la storia della tua Box (BioPP)" → finestra con "Chiudi / Torna al volo" e 3 schede: BioPP (non è plastica monouso, da risorse vegetali, icone e grafiche); Ciclo di vita (timeline verticale A Produzione da scarti rinnovabili → B Il tuo pasto di oggi, riutilizzo continuo → C Fine vita e riciclo in componenti aerei: pannelli, tavolini); InEat Story (In = Innovazione, Inclusione, Integrazione + Eat; modello B2B2C "Modular Design & Airline Customization"; box nelle due versioni; diagramma del ciclo chiuso; numeri illustrativi). InEat Story NON è nella barra in basso.
 
 **F. Cultura**
@@ -184,6 +184,13 @@ File: `public/prototipo-app/ineat-prototipo.html`. Backup prima della revisione:
 - Pagina: http://localhost:5174/vassoio-3d.html (`vassoio-3d.html` → `src/vassoio3d/main.jsx`). Usa `three`, `@react-three/fiber` 9, `@react-three/drei` 10, `mp4-muxer`. Non è inserita nel sito B2B, che non usa Three.js.
 - `src/vassoio3d/config.js`: TUTTI i parametri (timeline, onda, misure vassoio, binari, colori Bio-PP, contenitori, calata, camera, video). `geometry.js`: geometrie procedurali (tassellate per l'onda). `TrayAnimation3D.jsx`: scena, orologio condiviso `clock.t`, onda su CPU (`deformGeometry`), calata (`boxPose`), UI. `exportMp4.js`: export fotogramma per fotogramma (WebCodecs H.264 + mp4-muxer).
 - "Esporta MP4" scarica il file; in sviluppo il plugin `ineat-salva-video` di `vite.config.js` ne salva una copia in `public/video/ineat-vassoio-modulare.mp4` (1920×1080, 60 fps, 7 s). Backup della config precedente in `backup/vite.config.prima-del-vassoio-3d.js`.
+
+## Reveal 3D dello smartphone (10/12/2026)
+- Pagina: http://localhost:5174/phone-reveal.html (`phone-reveal.html` → `src/phoneReveal/main.js`, Three.js puro, non nel sito B2B né nella build). Parametri URL: `?clean` (senza pulsanti), `?t=2.4` (fotogramma fermo), `?back=1` (mostra il retro).
+- Input: `public/video/input/bold-intro.mp4` (720×1770, 2,53 s, 30 fps). `VideoTexture` con `repeat.y`/`offset.y` = 1563/1770: la fascia scura con il watermark "jitter.video" (da y=1563) è esclusa. Schermo con il foro della Dynamic Island.
+- Scocca modellata su `iphone-ref.png`: telaio argento spazzolato, plateau fotografico a tutta larghezza, 3 obiettivi a triangolo, flash e LiDAR a destra, retro in vetro opaco, tasti laterali.
+- Timeline di 4,3 s: sweep 3/4 → centro (0–1,2 s); UI da 0,5 s; assestamento con `cubic-bezier(0.22, 1, 0.36, 1)` fino a 3 s; hero frontale con galleggiamento.
+- Export: pulsanti 1080p / 4K a 60 fps (WebCodecs + mp4-muxer). La UI è sincronizzata con un seek per ogni fotogramma. Copie in `public/video/ineat-app-reveal-{4k,1080p}-60fps.mp4`.
 
 ## Note e limiti noti
 - Valori illustrativi: risparmi di spreco per servizio, CO₂ (2,5 kg CO₂e per kg di cibo evitato, `fmtKg`), "−30% spreco / 500+ cicli": stime del prototipo.
